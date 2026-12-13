@@ -1,0 +1,49 @@
+# Engineering Portfolio
+
+Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Audience: recruiters at large engineering companies. Goal: show projects through Apple-style, scroll-driven product walkthroughs.
+
+@AGENTS.md
+
+## Stack and commands
+- Astro 7 (static site) + GSAP ScrollTrigger for scroll animations. No UI framework unless asked.
+- `npm run dev`: local preview at http://localhost:4321 (see AGENTS.md for background mode)
+- `npm run build`: production build into `dist/`. Must pass before every commit.
+- `npm run preview`: serve the built site
+
+## Folder map (planned; keep to it)
+- `src/layouts/Base.astro`: page shell, nav (Home, Projects, Experience, Resume button), footer (Email, LinkedIn, GitHub)
+- `src/styles/global.css`: design tokens. Use the tokens; don't hard-code colors or sizes in components.
+- `src/pages/index.astro`: home (name + tagline hero, project cards, Deere preview)
+- `src/pages/projects/[slug].astro`: the one template every project page uses
+- `src/content/projects/<slug>.md`: one file per project (content collection)
+- `src/components/ScrollSequence.astro`: canvas image-sequence player tied to scroll
+- `src/pages/experience.astro`: John Deere internship
+- `public/resume.pdf`: resume (the nav button links here)
+- `public/media/<project-slug>/`: web-ready images, frame sequences, video
+
+## Design rules
+- Dark, cinematic, like Apple's Pro product pages: near-black backgrounds, large bold headlines, generous spacing, one accent color, restrained motion.
+- Each project page tells a story while scrolling: hero render → problem → exploded view (scroll-driven) → working animation → build/competition media → results and lessons.
+- Motion must respect `prefers-reduced-motion` (show static frames instead).
+- Mobile matters: recruiters open links on phones. Check narrow widths.
+
+## Adding a project
+1. Add `src/content/projects/<slug>.md` with frontmatter (title, summary, order, hero image, sequence folder + frame count, tools, role, date).
+2. Put media in `public/media/<slug>/`.
+3. The template page renders it; don't make one-off project pages unless a project truly needs a custom section.
+
+## Media pipeline
+- Exploded views and animations come from Fusion 360 or SolidWorks as numbered frames (`frame_0001.png` …), 60–120 frames, dark or transparent background, same camera for the whole sequence. MP4 is a fallback.
+- Convert frames to WebP (or AVIF), about 1600px wide, before committing. Keep any single file under 50 MB; GitHub rejects files over 100 MB.
+- Raw CAD files and raw renders stay out of git (see .gitignore; use `raw-media/` locally).
+
+## John Deere NDA rule
+The internship section stays high-level: problem, role, tools, skills, and results in general terms. Never add proprietary images, CAD, drawings, part numbers, internal data, or exact figures unless the user explicitly says they're cleared. The user reviews this section before launch.
+
+## Personal info
+Show the email as a lightly obfuscated mailto link (assembled in script) to limit spam scraping. Don't add a phone number or home address.
+
+## Working rules
+- Commit after each working milestone with a clear message, and only after `npm run build` passes.
+- Always ask the user before: pushing to GitHub, deploying, buying or connecting a domain, installing software, or publishing Deere content.
+- Use placeholders for media the user hasn't sent; mark them clearly so they're easy to find (`PLACEHOLDER` in alt text or filenames).

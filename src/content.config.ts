@@ -20,6 +20,10 @@ const projects = defineCollection({
     // Hero/card image in public/, e.g. "/media/corn-cobbler/hero.webp"
     cover: z.string().optional(),
     coverAlt: z.string().default(''),
+    // Short silent loop (turntable render, mechanism animation) for the home page
+    // hero when this is the featured project, e.g. "/media/corn-cobbler/hero.mp4".
+    // Falls back to `cover`. Use `cover` as the poster frame.
+    heroVideo: z.string().optional(),
     stats: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
     problem: z.string().optional(),
     // Exploded-view frames: public/media/<dir>/frame_0001.webp ... frame_NNNN.webp

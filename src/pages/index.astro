@@ -4,21 +4,46 @@ import Base from '../layouts/Base.astro';
 import { site } from '../data/site';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const featured = projects.find((p) => p.id === site.featuredProject) ?? projects[0];
+const f = featured.data;
 ---
 
 <Base>
-  <!-- Hero: name + tagline -->
-  <section class="hero">
-    <div class="container hero-inner">
-      <span class="eyebrow" data-intro>{site.tagline}</span>
-      <h1 data-intro style="--d: 0.08s">{site.name}</h1>
-      <p class="lead hero-lead" data-intro style="--d: 0.16s">{site.intro}</p>
+  <!-- Hero: featured project render / animation, full screen -->
+  <section class="hero" aria-labelledby="featured-title">
+    <div class="hero-media">
+      {
+        f.heroVideo ? (
+          <video class="js-hero-video" src={f.heroVideo} poster={f.cover} muted loop playsinline preload="metadata" aria-label={f.coverAlt || f.title} />
+        ) : f.cover ? (
+          <img src={f.cover} alt={f.coverAlt} fetchpriority="high" />
+        ) : (
+          <div class="hero-placeholder">
+            <span class="placeholder-tag">
+              Placeholder: hero render or animation (public/media/{featured.id}/hero.mp4 or hero.webp)
+            </span>
+          </div>
+        )
+      }
+    </div>
+    <div class="hero-shade" aria-hidden="true"></div>
+
+    <div class="container hero-copy">
+      <span class="eyebrow" data-intro>Featured project</span>
+      <h1 id="featured-title" data-intro style="--d: 0.08s">{f.title}</h1>
+      <p class="lead hero-lead" data-intro style="--d: 0.16s">{f.tagline}</p>
       <div class="hero-cta" data-intro style="--d: 0.24s">
-        <a class="btn btn-primary" href="#projects">View projects</a>
-        <a class="btn btn-ghost" href={site.resumeUrl} target="_blank" rel="noopener">Resume</a>
+        <a class="btn btn-primary" href={`/projects/${featured.id}`}>See the build</a>
+        <a class="btn btn-ghost" href="#projects">All projects</a>
       </div>
     </div>
-    <div class="hero-glow" aria-hidden="true"></div>
+  </section>
+
+  <!-- Intro -->
+  <section class="intro">
+    <div class="container">
+      <p class="intro-text" data-reveal>{site.intro}</p>
+    </div>
   </section>
 
   <!-- Projects -->
@@ -75,39 +100,83 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
   </section>
 </Base>
 
+<script>
+  // Play the hero loop only when the visitor hasn't asked for reduced motion;
+  // otherwise the poster (cover image) stays as a still.
+  const video = document.querySelector<HTMLVideoElement>('.js-hero-video');
+  if (video && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    video.play().catch(() => {});
+  }
+</script>
+
 <style>
   .hero {
     position: relative;
-    min-height: calc(92vh - var(--nav-h));
-    min-height: calc(92svh - var(--nav-h));
+    min-height: calc(100vh - var(--nav-h));
+    min-height: calc(100svh - var(--nav-h));
     display: grid;
-    align-items: center;
+    align-items: end;
     overflow: hidden;
+    isolation: isolate;
   }
-  .hero-inner {
-    position: relative;
-    z-index: 1;
-    text-align: center;
+  .hero-media {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .hero-media img,
+  .hero-media video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .hero-placeholder {
+    height: 100%;
     display: grid;
-    justify-items: center;
+    place-items: center;
+    padding: var(--space-3);
+    text-align: center;
+    background:
+      radial-gradient(ellipse at 50% 45%, var(--accent-glow), transparent 60%),
+      linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 48px 48px,
+      var(--surface);
+  }
+  .hero-placeholder .placeholder-tag {
+    max-width: 32ch;
+    background: var(--bg);
+    transform: translateY(-12vh);
+  }
+  /* Keeps the text readable over any render */
+  .hero-shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 28%, transparent 60%);
+    pointer-events: none;
+  }
+  .hero-copy {
+    padding-block: var(--space-5);
   }
   .hero-lead {
-    margin-top: var(--space-3);
-    max-width: 34ch;
+    margin-top: var(--space-2);
   }
   .hero-cta {
-    margin-top: var(--space-4);
+    margin-top: var(--space-3);
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: var(--space-1);
   }
-  .hero-glow {
-    position: absolute;
-    inset: auto 0 -30% 0;
-    height: 70%;
-    background: radial-gradient(ellipse at 50% 100%, rgb(255 107 44 / 0.18), transparent 65%);
-    pointer-events: none;
+
+  .intro {
+    padding-block: var(--space-5) 0;
+  }
+  .intro-text {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    max-width: 30ch;
   }
 
   .section-head {
@@ -135,7 +204,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
   }
   .card:hover {
     transform: translateY(-4px);
-    border-color: #3a3a41;
+    border-color: var(--border-strong);
   }
   .card-media {
     position: relative;
@@ -143,7 +212,7 @@ const projects = (await getCollection('projects')).sort((a, b) => a.data.order -
     display: grid;
     place-items: center;
     background:
-      radial-gradient(ellipse at 50% 60%, rgb(255 107 44 / 0.1), transparent 60%),
+      radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
       var(--surface-2);
   }
   .card-media img {

@@ -1,0 +1,92 @@
+---
+// Dev-only color scheme picker (rendered by Base.astro when running `npm run dev`).
+// Not shipped in the built site. In production, ?theme=<id> still works.
+import { themes } from '../data/themes';
+---
+
+<div class="theme-switcher" role="group" aria-label="Color scheme (dev only)">
+  <span class="ts-label">Theme</span>
+  {
+    themes.map((t) => (
+      <button type="button" data-theme-id={t.id} data-bg={t.bg} title={t.name}>
+        <span class="ts-swatches" aria-hidden="true">
+          {t.swatches.map((c) => (
+            <span style={`background:${c}`} />
+          ))}
+        </span>
+        <span class="ts-name">{t.name}</span>
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  const root = document.documentElement;
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.theme-switcher button')];
+  const mark = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeId === root.dataset.theme)));
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      root.dataset.theme = b.dataset.themeId;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', b.dataset.bg ?? '');
+      try {
+        localStorage.setItem('theme', b.dataset.themeId ?? '');
+      } catch {}
+      mark();
+    }),
+  );
+  mark();
+</script>
+
+<style>
+  .theme-switcher {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--nav-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    font-size: 0.75rem;
+  }
+  .ts-label {
+    padding-inline: 0.5rem 0.2rem;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.7rem 0.3rem 0.35rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .ts-swatches {
+    display: flex;
+  }
+  .ts-swatches span {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    margin-left: -5px;
+  }
+  .ts-swatches span:first-child {
+    margin-left: 0;
+  }
+</style>

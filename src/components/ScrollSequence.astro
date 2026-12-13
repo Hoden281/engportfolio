@@ -113,18 +113,25 @@ const partNames = parts.map((p) => p.name);
       const top = [p(-hw, -hd, h), p(hw, -hd, h), p(hw, hd, h), p(-hw, hd, h)];
       const left = [p(-hw, hd, h), p(hw, hd, h), p(hw, hd, 0), p(-hw, hd, 0)];
       const right = [p(hw, -hd, h), p(hw, hd, h), p(hw, hd, 0), p(hw, -hd, 0)];
-      const stroke = active ? color('--accent') : '#3a3a41';
-      const faces: [readonly (readonly [number, number])[], string][] = [
-        [left, active ? 'rgb(255 107 44 / 0.22)' : '#141417'],
-        [right, active ? 'rgb(255 107 44 / 0.12)' : '#0f0f12'],
-        [top, active ? 'rgb(255 107 44 / 0.32)' : '#1c1c21'],
+      // Colors come from the theme tokens; active faces are accent tints.
+      const stroke = active ? color('--accent') : color('--border-strong');
+      const faces: [readonly (readonly [number, number])[], string, number][] = [
+        [left, active ? '--accent' : '--surface', active ? 0.22 : 1],
+        [right, active ? '--accent' : '--bg', active ? 0.12 : 1],
+        [top, active ? '--accent' : '--surface-2', active ? 0.32 : 1],
       ];
-      for (const [pts, fill] of faces) {
+      for (const [pts, fill, alpha] of faces) {
         ctx.beginPath();
         pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
         ctx.closePath();
-        ctx.fillStyle = fill;
+        if (active) {
+          ctx.fillStyle = color('--bg');
+          ctx.fill();
+        }
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color(fill);
         ctx.fill();
+        ctx.globalAlpha = 1;
         ctx.strokeStyle = stroke;
         ctx.lineWidth = active ? 1.5 : 1;
         ctx.stroke();
@@ -156,7 +163,7 @@ const partNames = parts.map((p) => p.name);
           const alpha = Math.min(1, (t - 0.25) / 0.3);
           const lx = w * 0.7;
           ctx.globalAlpha = alpha;
-          ctx.strokeStyle = i === active ? color('--accent') : '#4a4a52';
+          ctx.strokeStyle = i === active ? color('--accent') : color('--text-faint');
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(anchor[0] + 6, anchor[1]);

@@ -22,7 +22,9 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 - `public/media/<project-slug>/`: web-ready images, frame sequences, video
 
 ## Design rules
-- Dark, cinematic, like Apple's Pro product pages: near-black backgrounds, large bold headlines, generous spacing, one accent color, restrained motion.
+- Dark, cinematic, like Apple's Pro product pages: dark backgrounds, large bold headlines, generous spacing, one accent color, restrained motion.
+- Color schemes: each theme is a `[data-theme]` block in `global.css` plus an entry in `src/data/themes.ts`. `site.theme` picks the live one; `?theme=<id>` previews another (`?theme=default` resets). `npm run dev` shows a theme switcher in the corner (not in the build).
+- Home hero shows the featured project (`site.featuredProject`) full-screen: its `heroVideo` (silent loop), else `cover`. The header always shows name + degree.
 - Each project page tells a story while scrolling: hero render → problem → exploded view (scroll-driven) → working animation → build/competition media → results and lessons.
 - Motion must respect `prefers-reduced-motion` (show static frames instead).
 - Mobile matters: recruiters open links on phones. Check narrow widths.

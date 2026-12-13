@@ -20,6 +20,9 @@ const projects = defineCollection({
     // Hero/card image in public/, e.g. "/media/corn-cobbler/hero.webp"
     cover: z.string().optional(),
     coverAlt: z.string().default(''),
+    // 'contain' for renders with a transparent background: the whole object is
+    // shown on a themed stage. 'cover' (photos) fills and crops the frame.
+    coverFit: z.enum(['cover', 'contain']).default('cover'),
     // Short silent loop (turntable render, mechanism animation) for the home page
     // hero when this is the featured project, e.g. "/media/corn-cobbler/hero.mp4".
     // Falls back to `cover`. Use `cover` as the poster frame.

@@ -17,7 +17,7 @@ const projects = defineCollection({
     date: z.string(),
     role: z.string(),
     tools: z.array(z.string()).default([]),
-    // Hero/card image in public/, e.g. "/media/battlebot-1/hero.webp"
+    // Hero/card image in public/, e.g. "/media/corn-cobbler/hero.webp"
     cover: z.string().optional(),
     coverAlt: z.string().default(''),
     stats: z.array(z.object({ label: z.string(), value: z.string() })).default([]),

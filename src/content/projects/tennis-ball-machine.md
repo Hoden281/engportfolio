@@ -2,7 +2,7 @@
 title: Automated Tennis Ball Machine
 tagline: Flywheel launcher with machine-vision triggering
 summary: A custom tennis-ball launcher designed in SolidWorks and built from laser-cut aluminum, cast polyurethane flywheels, and printed structure, with an Arduino control system and a Raspberry Pi vision system that triggers launch cycles.
-order: 3
+order: 4
 status: in-progress
 category: Personal Project · Machine Design
 date: April 2026 – present

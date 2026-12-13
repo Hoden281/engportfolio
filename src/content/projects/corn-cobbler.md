@@ -1,18 +1,18 @@
 ---
-title: Battle Bot 1
-tagline: PLACEHOLDER weight-class combat robot
-summary: PLACEHOLDER. Designed, manufactured, and competed. Replace with a one or two sentence summary of the robot and how it did.
+title: Corn Cobbler
+tagline: 30 lb combat robot · 4th place at RoboBrawl
+summary: A 30 lb combat robot built by the Iowa State Combat Robotics Club, with FEA-optimized weapon arms and a carbon fiber top shell. Placed 4th at RoboBrawl at UIUC in spring 2026.
 order: 1
 status: complete
 category: Combat Robotics · ISU Combat Robotics Club
-date: PLACEHOLDER (Sept 2025 – present)
+date: Spring 2026
 role: Manufacturing Lead, Iowa State Combat Robotics Club
 tools: [Fusion 360, SolidWorks, FEA, CNC mill, CNC lathe, 3D printing, Carbon fiber]
 stats:
   - { label: Weapon radius after FEA redesign, value: "+40%" }
   - { label: Lever arm mass, value: "−10%" }
-  - { label: Weight class, value: PLACEHOLDER }
-  - { label: Competition result, value: PLACEHOLDER }
+  - { label: Weight class, value: 30 lb }
+  - { label: RoboBrawl at UIUC, value: 4th place }
 problem: PLACEHOLDER. What did the robot need to do, and what constraints did you work within (weight limit, budget, rules, manufacturing methods)?
 parts:
   - { name: Weapon lever arms, detail: "Redesigned using FEA to extend weapon radius 40% while cutting arm mass 10%. PLACEHOLDER: weapon type and material." }
@@ -24,8 +24,8 @@ parts:
 
 ## Results
 
-PLACEHOLDER. How did it perform in competition? Include record, best match, and anything that broke.
+Corn Cobbler placed 4th at RoboBrawl at the University of Illinois Urbana-Champaign in spring 2026. PLACEHOLDER: record, best match, and anything that broke.
 
 ## What I learned
 
-PLACEHOLDER. Two or three specific lessons, ideally ones you carried into Battle Bot 2.
+PLACEHOLDER. Two or three specific lessons, ideally ones you carried into the 1 lb robot.

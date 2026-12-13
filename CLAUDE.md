@@ -36,7 +36,7 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 
 ## Media pipeline
 - Exploded views and animations come from Fusion 360 or SolidWorks as numbered frames (`frame_0001.png` …), 60–120 frames, dark or transparent background, same camera for the whole sequence. MP4 is a fallback.
-- FEA animations (the `fea:` block in a project file, rendered by `src/components/FeaStudy.astro`): in Fusion 360 use the **same legend min/max, camera (named view) and deformation scale** for both designs, dark background, legend visible. Results → Animate, record the region with Snipping Tool (Win+Shift+R), save to `raw-media/<slug>/`. Extract one rest → peak cycle into numbered frames with OpenCV (installed). Every number and frame must come from the real study.
+- FEA results (the `fea:` block in a project file, rendered by `src/components/FeaStudy.astro`): one Fusion 360 results screenshot per design, saved to `raw-media/<slug>/fea-<name>.png`. Cut the plot out with OpenCV (keep saturated pixels: the stress colors and load arrow; drop the grey background, grid and UI) into a transparent WebP in `public/media/<slug>/`. Type the legend min/max (and units) into the project file; the page draws the legend. The page reveals the real peak-load plot while scrolling; never fake intermediate load states. Same legend min/max in both studies makes the colors comparable; otherwise the page notes that each plot has its own scale. Every number must come from the real study.
 - Home hero video (`heroVideo` + `heroPoster` in a project file): render on **pure black**, no ground plane/shadow, camera above the object, exactly 360° so it loops. Process with FFmpeg (installed via winget): crop to the object's orbit area, 30 fps, ~1600px wide, H.264 yuv420p, no audio, `-movflags +faststart`, CRF ~26 (target 3–5 MB). Hide any loop seam by crossfading the last ~0.6 s into the first (`xfade`). Poster = first frame as WebP.
 - Convert frames to WebP (or AVIF), about 1600px wide, before committing. Keep any single file under 50 MB; GitHub rejects files over 100 MB.
 - Raw CAD files and raw renders stay out of git (see .gitignore; use `raw-media/` locally).
@@ -55,5 +55,5 @@ Show the email as a lightly obfuscated mailto link (assembled in script) to limi
 ## Previewing and screenshots
 - Hero (above-the-fold) elements use `data-intro` (CSS-only load animation). Everything below uses `data-reveal` (GSAP on scroll).
 - Add `?seq=0.7` to a project URL to freeze the exploded view at that point (0 = assembled, 1 = fully exploded).
-- `?fea=0.5` freezes the FEA section the same way and scrolls it into view (0–0.42 original under load, 0.52–0.94 redesign).
+- `?fea=0.5` freezes the FEA section the same way and scrolls it into view (0.06–0.36 original revealed, 0.44–0.54 crossfade, 0.6–0.9 redesign revealed).
 - Headless Edge screenshots: use `--force-prefers-reduced-motion` to see final states. Headless captures of `#anchor` URLs come out blank; don't rely on them.

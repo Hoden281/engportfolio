@@ -1,12 +1,14 @@
 ---
-// Scroll-driven FEA comparison. As the visitor scrolls, the load ramps up on
-// the original design (frames exported from Fusion 360), then crossfades to
-// the redesign under the same load. Results fill in beside it.
+// Scroll-driven FEA comparison of two designs under the same load.
+// Each design is a stress plot cut out of a Fusion 360 screenshot (transparent
+// WebP). While scrolling, the original's geometry appears in grey, its stress
+// colors sweep in from the load point down, and its results count up; then it
+// crossfades to the redesign, which does the same.
 //
-// Frames: public/media/<dir>/frame_0001.webp ... (rest → peak load).
-// Without frames, the stage shows PLACEHOLDER tags. Never draw made-up results.
+// The sweep is a reveal of the real peak-load result, not intermediate load
+// states. Never draw or interpolate made-up results.
 //
-// Reduced motion / no JS: the two peak-load frames side by side, with the table.
+// Reduced motion / no JS: both plots side by side, with the table.
 // ?fea=0.3 in the URL freezes the animation at that point (for screenshots).
 import type { CollectionEntry } from 'astro:content';
 
@@ -17,76 +19,71 @@ interface Props {
   length?: number;
 }
 
-const { fea, length = 340 } = Astro.props;
+const { fea, length = 320 } = Astro.props;
 const [a, b] = fea.designs;
+const designs = [a, b];
 const rows = a.stats.map((s) => ({
   label: s.label,
   a: s.value,
   b: b.stats.find((x) => x.label === s.label)?.value ?? '—',
 }));
-const peakFrame = (d: Fea['designs'][number]) =>
-  d.sequence && `/media/${d.sequence.dir}/frame_${String(d.sequence.frames).padStart(4, '0')}.${d.sequence.ext}`;
 const isPlaceholder = (v: string) => /placeholder/i.test(v);
-const note = [`Load case: ${fea.loadCase}`, `Material: ${fea.material}`, fea.setup, fea.deformationScale].filter(Boolean);
-const designs = [a, b];
+const note = [`Material: ${fea.material}`, fea.setup].filter(Boolean) as string[];
+const fmt = (n: number) => (n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : String(n));
+const sameScale = a.legend && b.legend && a.legend.min === b.legend.min && a.legend.max === b.legend.max;
 ---
 
-<section
-  class="fea"
-  style={`--fea-length: ${length}vh`}
-  data-phase="0"
-  data-a-dir={a.sequence?.dir}
-  data-a-frames={a.sequence?.frames}
-  data-a-ext={a.sequence?.ext}
-  data-b-dir={b.sequence?.dir}
-  data-b-frames={b.sequence?.frames}
-  data-b-ext={b.sequence?.ext}
-  aria-label={`FEA results: ${a.label} vs ${b.label}`}
->
+<section class="fea" style={`--fea-length: ${length}vh`} data-phase="0" aria-label={`FEA results: ${a.label} vs ${b.label}`}>
   <div class="fea-stage">
-    <!-- Animated view (canvas) -->
     <div class="fea-view">
-      <canvas
-        class="fea-canvas"
-        role="img"
-        aria-label={`Fusion 360 stress results under ${fea.loadCase}: ${a.label}, then ${b.label}`}></canvas>
       {
-        designs.map(
-          (d, i) =>
-            !d.sequence && (
-              <span class={`placeholder-tag fea-ph fea-ph-${i}`}>Placeholder: Fusion 360 stress animation, {d.label}</span>
-            ),
-        )
-      }
-      <span class="fea-chip" aria-hidden="true">
-        <span class="d0">{a.label}</span><span class="d1">{b.label}</span>
-      </span>
-    </div>
-
-    <!-- Static view: peak-load frames side by side -->
-    <div class="fea-static-views">
-      {
-        designs.map((d) => (
-          <figure>
-            {peakFrame(d) ? (
-              <img src={peakFrame(d)} alt={`Fusion 360 stress plot of the ${d.label.toLowerCase()} at full load`} loading="lazy" />
-            ) : (
-              <div class="fea-static-ph">
-                <span class="placeholder-tag">Placeholder: peak-load stress plot, {d.label}</span>
+        designs.map((d, i) => (
+          <figure class={`fea-plot fea-plot-${i}`} style="--reveal: 1; --show: 1">
+            <div class="fea-img">
+              {d.image ? (
+                <>
+                  <img class="fea-grey" src={d.image} alt="" aria-hidden="true" loading="lazy" />
+                  <img
+                    class="fea-color"
+                    src={d.image}
+                    alt={`Fusion 360 von Mises stress plot of the ${d.label.toLowerCase()} design under ${fea.load ?? 'the test load'}${d.legend ? `, ${fmt(d.legend.min)} to ${fmt(d.legend.max)} ${d.legend.unit}` : ''}`}
+                    loading="lazy"
+                  />
+                </>
+              ) : (
+                <span class="placeholder-tag">Placeholder: Fusion 360 stress plot, {d.label}</span>
+              )}
+            </div>
+            {d.legend && (
+              <div class="fea-legend" aria-hidden="true">
+                <span class="fea-legend-title">
+                  {d.legend.title} ({d.legend.unit})
+                </span>
+                <span class="fea-legend-bar" />
+                <span class="fea-legend-ticks">
+                  <span>{fmt(d.legend.max)}</span>
+                  <span>{fmt((d.legend.max + d.legend.min) / 2)}</span>
+                  <span>{fmt(d.legend.min)}</span>
+                </span>
               </div>
             )}
             <figcaption>{d.label}</figcaption>
           </figure>
         ))
       }
+      {!sameScale && a.legend && b.legend && <p class="fea-scale-note">Each plot uses its own color scale</p>}
     </div>
 
     <aside class="fea-panel">
-      <div class="fea-load" aria-hidden="true">
-        <span class="fea-k">Applied load</span>
-        <span class="fea-load-val"><span class="js-load">0</span>%</span>
-        <span class="fea-meter"><span class="js-meter"></span></span>
-      </div>
+      {
+        fea.load && (
+          <div class="fea-load">
+            <span class="fea-k">Load · same on both</span>
+            <span class="fea-load-val">{fea.load}</span>
+            <span class="fea-load-case">{fea.loadCase}</span>
+          </div>
+        )
+      }
       <table class="fea-table">
         <thead>
           <tr>
@@ -102,7 +99,7 @@ const designs = [a, b];
                 <th scope="row">{r.label}</th>
                 {[r.a, r.b].map((v, i) => (
                   <td class={i ? 'col-b' : 'col-a'}>
-                    {isPlaceholder(v) ? <span class="placeholder-tag">Placeholder</span> : v}
+                    {isPlaceholder(v) ? <span class="placeholder-tag">Placeholder</span> : <span class="js-count">{v}</span>}
                   </td>
                 ))}
               </tr>
@@ -113,7 +110,8 @@ const designs = [a, b];
     </aside>
 
     <p class="fea-note">
-      {note.map((n) => (isPlaceholder(n!) ? <span class="placeholder-tag">{n}</span> : <span>{n}</span>))}
+      {!fea.load && <span>Load case: {fea.loadCase}</span>}
+      {note.map((n) => (isPlaceholder(n) ? <span class="placeholder-tag">{n}</span> : <span>{n}</span>))}
     </p>
     <div class="fea-progress" aria-hidden="true"><span class="js-progress"></span></div>
   </div>
@@ -122,7 +120,14 @@ const designs = [a, b];
     fea.takeaway && (
       <div class="container fea-takeaway">
         <p class="lead" data-reveal>
-          {isPlaceholder(fea.takeaway) ? <span class="placeholder-tag">{fea.takeaway}</span> : fea.takeaway}
+          {isPlaceholder(fea.takeaway) ? (
+            <>
+              {fea.takeaway.split(/PLACEHOLDER/i)[0]}
+              <span class="placeholder-tag">PLACEHOLDER{fea.takeaway.split(/PLACEHOLDER/i)[1]}</span>
+            </>
+          ) : (
+            fea.takeaway
+          )}
         </p>
       </div>
     )
@@ -130,82 +135,78 @@ const designs = [a, b];
 </section>
 
 <script>
-  import {
-    reduceMotion,
-    frozenProgress,
-    clamp01,
-    loadFrames,
-    frameAt,
-    drawContain,
-    fitCanvas,
-    scrubSection,
-  } from '../scripts/frameSequence';
+  import { reduceMotion, frozenProgress, clamp01, scrubSection } from '../scripts/frameSequence';
 
-  // Timeline (fractions of the scroll):
-  //   0.00–0.42  original design, load 0 → 100%
-  //   0.42–0.52  crossfade to the redesign
-  //   0.52–0.94  redesign, load 0 → 100%
-  //   0.94–1.00  hold
-  const A_END = 0.42;
-  const B_START = 0.52;
-  const B_END = 0.94;
-  const SHOW_A = 0.3; // original's results appear near its peak
-  const SHOW_B = 0.85; // redesign's results appear near its peak
+  // Timeline (fractions of the scroll), per design [geometry in, sweep start, sweep end]:
+  //   original: 0.00–0.08 grey geometry, 0.08–0.36 stress sweeps in, hold
+  //   0.44–0.54 crossfade to the redesign
+  //   redesign: 0.54–0.62 grey geometry, 0.62–0.90 stress sweeps in, hold
+  const STEPS = [
+    { geo: 0, start: 0.06, end: 0.36 },
+    { geo: 0.54, start: 0.6, end: 0.9 },
+  ];
+  const FADE_START = 0.44;
+  const FADE_END = 0.54;
+  const ease = (t: number) => t * t * (3 - 2 * t);
+
+  /** Splits "60.5 MPa" / "+40%" / "−10%" into sign, number, decimals and suffix for counting up. */
+  function parseCount(text: string) {
+    const m = text.match(/^([+−-]?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+    if (!m) return null;
+    const num = Number(m[2].replace(/,/g, ''));
+    const decimals = m[2].split('.')[1]?.length ?? 0;
+    return { sign: m[1], num, decimals, comma: m[2].includes(','), rest: m[3], text };
+  }
 
   document.querySelectorAll<HTMLElement>('.fea').forEach((section) => {
     const pinned = frozenProgress('fea');
     if (reduceMotion && pinned === null) return; // static layout from the HTML
 
     section.classList.add('is-animated');
-    const canvas = section.querySelector<HTMLCanvasElement>('.fea-canvas')!;
-    const ctx = canvas.getContext('2d')!;
-    const loadEl = section.querySelector<HTMLElement>('.js-load')!;
-    const meter = section.querySelector<HTMLElement>('.js-meter')!;
+    const plots = [...section.querySelectorAll<HTMLElement>('.fea-plot')];
     const bar = section.querySelector<HTMLElement>('.js-progress')!;
-    const ds = section.dataset;
-    let progress = pinned ?? 0;
+    const counters = [0, 1].map((i) =>
+      [...section.querySelectorAll<HTMLElement>(`td.${i ? 'col-b' : 'col-a'} .js-count`)].map((el) => ({
+        el,
+        c: parseCount(el.textContent ?? ''),
+      })),
+    );
 
-    const load = (key: 'a' | 'b') => {
-      const count = Number(ds[`${key}Frames`] || 0);
-      const dir = ds[`${key}Dir`];
-      return count && dir ? loadFrames(dir, count, ds[`${key}Ext`] || 'webp', () => draw()) : [];
-    };
-    const framesA = load('a');
-    const framesB = load('b');
-
-    function draw() {
-      const w = canvas.clientWidth;
-      const h = canvas.clientHeight;
-      const t = progress;
-      const loadA = clamp01(t / A_END);
-      const loadB = clamp01((t - B_START) / (B_END - B_START));
-      const mix = clamp01((t - A_END) / (B_START - A_END)); // 0 = original, 1 = redesign
+    function draw(t: number) {
+      const mix = ease(clamp01((t - FADE_START) / (FADE_END - FADE_START))); // 0 = original, 1 = redesign
       const phase = mix < 0.5 ? 0 : 1;
-
-      ctx.clearRect(0, 0, w, h);
-      const imgA = frameAt(framesA, loadA);
-      const imgB = frameAt(framesB, loadB);
-      if (imgA && mix < 1) drawContain(ctx, imgA, w, h, 1 - mix);
-      if (imgB && mix > 0) drawContain(ctx, imgB, w, h, mix);
-
-      const shown = phase ? loadB : loadA;
-      loadEl.textContent = String(Math.round(shown * 100));
-      meter.style.transform = `scaleX(${shown})`;
+      STEPS.forEach((s, i) => {
+        const reveal = ease(clamp01((t - s.start) / (s.end - s.start)));
+        const geo = i === 0 ? 1 : clamp01((t - s.geo) / (s.start - s.geo));
+        const show = i === 0 ? 1 - mix : mix;
+        plots[i].style.setProperty('--reveal', String(reveal));
+        plots[i].style.setProperty('--show', String(show * (0.4 + 0.6 * geo)));
+        plots[i].style.setProperty('--shift', String(i === 0 ? -mix : 1 - mix));
+        // Results count up with the sweep
+        for (const { el, c } of counters[i]) {
+          if (!c) {
+            el.style.opacity = String(reveal > 0.98 ? 1 : 0);
+            continue;
+          }
+          const v = c.num * reveal;
+          const n = c.comma
+            ? v.toLocaleString('en-US', { minimumFractionDigits: c.decimals, maximumFractionDigits: c.decimals })
+            : v.toFixed(c.decimals);
+          el.textContent = reveal >= 1 ? c.text : `${c.sign}${n}${c.rest}`;
+          el.style.opacity = String(reveal > 0 ? 1 : 0);
+        }
+      });
       bar.style.transform = `scaleX(${t})`;
       section.dataset.phase = String(phase);
-      section.classList.toggle('show-a', t >= SHOW_A);
-      section.classList.toggle('show-b', t >= SHOW_B);
     }
 
-    fitCanvas(canvas, ctx, draw);
     if (pinned !== null) {
+      draw(pinned);
       // Frozen for a screenshot: bring the stage on screen.
       requestAnimationFrame(() => section.scrollIntoView({ block: 'start' }));
     } else {
-      scrubSection(section, (t) => {
-        progress = t;
-        draw();
-      });
+      draw(0);
+      scrubSection(section, draw);
     }
   });
 </script>
@@ -223,7 +224,6 @@ const designs = [a, b];
     margin-inline: auto;
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
     gap: var(--space-3) var(--space-4);
     align-items: center;
   }
@@ -232,46 +232,125 @@ const designs = [a, b];
     top: 0;
     height: 100vh;
     height: 100svh;
+    grid-template-rows: minmax(0, 1fr) auto;
     padding-block: calc(var(--nav-h) + var(--space-3)) var(--space-4);
   }
 
-  /* ---------- Animated view ---------- */
+  /* ---------- Plots ---------- */
   .fea-view {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+  .is-animated .fea-view {
+    grid-column: auto;
+  }
+  .is-animated .fea-view {
     position: relative;
+    display: block;
     height: 100%;
     min-height: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
     background:
-      radial-gradient(ellipse at 50% 45%, var(--accent-glow), transparent 60%),
+      radial-gradient(ellipse at 45% 50%, var(--accent-glow), transparent 60%),
       linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 40px 40px,
       linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 40px 40px,
       var(--surface);
   }
-  .fea:not(.is-animated) .fea-view {
-    display: none;
+
+  .fea-plot {
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
   }
-  .fea-canvas {
+  .is-animated .fea-plot {
     position: absolute;
     inset: 0;
+    padding: var(--space-5) var(--space-3) var(--space-3);
+    border: 0;
+    background: none;
+    opacity: var(--show);
+    transform: translateX(calc(var(--shift, 0) * 4%));
+  }
+
+  .fea-img {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+  }
+  .fea-img img {
+    grid-area: 1 / 1;
     width: 100%;
+    height: auto;
+  }
+  .is-animated .fea-img img {
     height: 100%;
+    object-fit: contain;
   }
-  .fea-ph {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    max-width: 26ch;
-    text-align: center;
-    background: var(--bg);
-    transform: translate(-50%, -50%);
-  }
-  [data-phase='0'] .fea-ph-1,
-  [data-phase='1'] .fea-ph-0 {
+  .fea-grey {
     display: none;
   }
-  .fea-chip {
+  .is-animated .fea-grey {
+    display: block;
+    filter: brightness(0) invert(0.32);
+    opacity: 0.8;
+  }
+  /* The stress colors sweep in from the load point (top) down */
+  .is-animated .fea-color {
+    clip-path: inset(0 0 calc((1 - var(--reveal)) * 100%) 0);
+  }
+
+  .fea-legend {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.4rem 0.5rem;
+    align-self: center;
+    height: min(100%, 22rem);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+  }
+  .fea-legend-title {
+    grid-column: 1 / -1;
+    max-width: 10ch;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+  }
+  /* Fusion 360's default stress colormap */
+  .fea-legend-bar {
+    width: 10px;
+    border-radius: 3px;
+    background: linear-gradient(to top, #0000ff, #00ffff 33%, #00ff00 55%, #ffff00 75%, #ff0000);
+  }
+  .fea-legend-ticks {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .is-animated .fea-legend {
+    opacity: calc(0.25 + 0.75 * var(--reveal));
+  }
+
+  .fea-plot figcaption {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .is-animated .fea-plot figcaption {
     position: absolute;
     top: var(--space-2);
     left: var(--space-2);
@@ -282,42 +361,16 @@ const designs = [a, b];
     font-size: 0.8125rem;
     font-weight: 600;
   }
-  [data-phase='0'] .fea-chip .d1,
-  [data-phase='1'] .fea-chip .d0 {
-    display: none;
-  }
-
-  /* ---------- Static view ---------- */
-  .fea-static-views {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
-  }
-  .is-animated .fea-static-views {
-    display: none;
-  }
-  .fea-static-views figure {
+  .fea-scale-note {
+    grid-column: 1 / -1;
     margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-faint);
   }
-  .fea-static-views img,
-  .fea-static-ph {
-    width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: contain;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
-  }
-  .fea-static-ph {
-    display: grid;
-    place-items: center;
-    padding: var(--space-2);
-    text-align: center;
-  }
-  .fea-static-views figcaption {
-    margin-top: var(--space-1);
-    font-size: 0.875rem;
-    color: var(--text-muted);
+  .is-animated .fea-scale-note {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
   }
 
   /* ---------- Results panel ---------- */
@@ -329,9 +382,6 @@ const designs = [a, b];
   .fea-load {
     display: grid;
     gap: 0.4rem;
-  }
-  .fea:not(.is-animated) .fea-load {
-    display: none;
   }
   .fea-k {
     font-size: var(--fs-eyebrow);
@@ -345,21 +395,11 @@ const designs = [a, b];
     font-weight: 700;
     letter-spacing: -0.035em;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
   }
-  .fea-meter {
-    display: block;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-  .fea-meter span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    transform-origin: left;
-    transform: scaleX(0);
+  .fea-load-case {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    max-width: 36ch;
   }
 
   .fea-table {
@@ -392,6 +432,7 @@ const designs = [a, b];
   .fea-table td {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .fea-table td.col-b {
     color: var(--accent);
@@ -399,17 +440,6 @@ const designs = [a, b];
   .fea-table .placeholder-tag {
     font-weight: 400;
     font-size: 0.625rem;
-  }
-  /* While animating, each column fills in as its design reaches full load */
-  .is-animated .fea-table td {
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
-  }
-  .is-animated.show-a .fea-table td.col-a,
-  .is-animated.show-b .fea-table td.col-b {
-    opacity: 1;
-    transform: none;
   }
   .is-animated[data-phase='0'] thead .col-a,
   .is-animated[data-phase='1'] thead .col-b {
@@ -421,6 +451,7 @@ const designs = [a, b];
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem 1.25rem;
+    margin: 0;
     font-size: 0.8125rem;
     color: var(--text-faint);
   }
@@ -448,13 +479,12 @@ const designs = [a, b];
     padding-top: var(--space-5);
   }
   .fea-takeaway .lead {
-    max-width: 48ch;
+    max-width: 52ch;
   }
 
   @media (max-width: 760px) {
     .fea-stage {
       grid-template-columns: 1fr;
-      grid-template-rows: auto;
       gap: var(--space-3);
     }
     .is-animated .fea-stage {
@@ -462,19 +492,35 @@ const designs = [a, b];
       gap: var(--space-2);
       padding-block: calc(var(--nav-h) + var(--space-2)) var(--space-3);
     }
+    .fea-view {
+      grid-template-columns: 1fr;
+    }
+    .is-animated .fea-plot {
+      padding: var(--space-5) var(--space-2) var(--space-4);
+      gap: var(--space-1);
+    }
+    .fea-legend {
+      font-size: 0.6875rem;
+    }
+    .fea-legend-title {
+      display: none;
+    }
     .fea-panel {
       gap: var(--space-2);
     }
     .fea-load {
       grid-template-columns: auto 1fr;
-      align-items: center;
+      align-items: baseline;
       column-gap: var(--space-2);
+    }
+    .fea-load .fea-k {
+      grid-column: 1 / -1;
     }
     .fea-load-val {
       font-size: 1.75rem;
     }
-    .fea-meter {
-      grid-column: 1 / -1;
+    .fea-load-case {
+      font-size: 0.75rem;
     }
     .fea-table {
       font-size: 0.8125rem;
@@ -482,9 +528,6 @@ const designs = [a, b];
     .fea-table th,
     .fea-table td {
       padding: 0.4rem 0.35rem;
-    }
-    .fea-static-views {
-      grid-template-columns: 1fr;
     }
     .is-animated .fea-note {
       font-size: 0.6875rem;

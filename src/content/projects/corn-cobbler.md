@@ -19,31 +19,34 @@ stats:
   - { label: Weight class, value: 30 lb }
   - { label: RoboBrawl at UIUC, value: 4th place }
 problem: PLACEHOLDER. What did the robot need to do, and what constraints did you work within (weight limit, budget, rules, manufacturing methods)?
-# FEA of the weapon arm redesign. Every value comes from the Fusion 360 studies.
-# Frames: public/media/corn-cobbler/fea-original/ and fea-redesign/ (rest → peak load).
+# FEA of the weapon upright redesign. Every value comes from the Fusion 360 studies
+# (screenshots in raw-media/corn-cobbler/, cut out to public/media/corn-cobbler/fea-*.webp).
 fea:
   heading: Built to take the hit.
-  intro: "Using FEA, I redesigned the weapon arms to reach 40% further while weighing 10% less. PLACEHOLDER: one sentence on what the original arm's results showed."
-  loadCase: "PLACEHOLDER: force, where it acts, and why that value"
-  material: "PLACEHOLDER: arm material"
-  setup: "Fusion 360 static stress · PLACEHOLDER: constraints and mesh size"
-  deformationScale: "PLACEHOLDER: deformation scale, e.g. shown at 20×"
+  intro: The redesign moves the weapon about 40% further out, so it reaches opponents from farther away. I ran both uprights through the same static stress study in Fusion 360 to check what that extra reach costs.
+  load: 60 kN
+  loadCase: Downward on the weapon shaft hole. The weapon strikes up into opponents, so the uprights take the reaction force.
+  material: "PLACEHOLDER: upright material"
+  setup: Fusion 360 static stress · same load and constraints on both designs
   designs:
-    - label: Original arm
+    - label: Original
+      image: /media/corn-cobbler/fea-original.webp
+      # Fusion legend was in psi: 4.374 to 5,894.994 psi
+      legend: { unit: MPa, min: 0.03, max: 40.6 }
       stats:
-        - { label: Max von Mises stress, value: PLACEHOLDER }
+        - { label: Peak von Mises stress, value: 40.6 MPa }
         - { label: Min factor of safety, value: PLACEHOLDER }
-        - { label: Max displacement, value: PLACEHOLDER }
-        - { label: Arm mass, value: PLACEHOLDER }
-        - { label: Weapon radius, value: PLACEHOLDER }
+        - { label: Weapon reach, value: Baseline }
+        - { label: Upright mass, value: Baseline }
     - label: Redesign
+      image: /media/corn-cobbler/fea-redesign.webp
+      legend: { unit: MPa, min: 0.16, max: 60.5 }
       stats:
-        - { label: Max von Mises stress, value: PLACEHOLDER }
+        - { label: Peak von Mises stress, value: 60.5 MPa }
         - { label: Min factor of safety, value: PLACEHOLDER }
-        - { label: Max displacement, value: PLACEHOLDER }
-        - { label: Arm mass, value: PLACEHOLDER (−10%) }
-        - { label: Weapon radius, value: PLACEHOLDER (+40%) }
-  takeaway: "PLACEHOLDER: what changed in the geometry and why it works (e.g. where material was removed, what moved the stress)."
+        - { label: Weapon reach, value: "+40%" }
+        - { label: Upright mass, value: "−10%" }
+  takeaway: "The longer upright moves the peak stress from the bore to the fillet beneath it, rising from 40.6 to 60.5 MPa under the same 60 kN hit. PLACEHOLDER: material yield strength and the factor of safety that remains."
 parts:
   - { name: Weapon lever arms, detail: "Redesigned using FEA to extend weapon radius 40% while cutting arm mass 10%. PLACEHOLDER: weapon type and material." }
   - { name: Carbon fiber top shell, detail: "Weight-optimized shell designed in Fusion; I found and worked with the manufacturer and supplier." }

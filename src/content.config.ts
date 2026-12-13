@@ -46,22 +46,40 @@ const projects = defineCollection({
     sequence: sequence.optional(),
     // Callouts shown alongside the exploded view, in assembly order
     parts: z.array(z.object({ name: z.string(), detail: z.string() })).default([]),
-    // FEA study: two designs under the same load, played as a scroll-driven
-    // load ramp. Every value and frame must come from the real simulation.
+    // FEA study: two designs under the same load. Each design is a stress plot
+    // cut out of a Fusion 360 screenshot (transparent WebP), revealed as the
+    // visitor scrolls. Every value and image must come from the real simulation.
     fea: z
       .object({
         heading: z.string().default('Built to take the hit.'),
         intro: z.string().optional(),
+        // Headline load, e.g. "60 kN"
+        load: z.string().optional(),
+        // Where and why the load acts, in one sentence
         loadCase: z.string(),
         material: z.string(),
         // Mesh, constraints, software, in one line
         setup: z.string().optional(),
-        // e.g. "Deformation shown at 20× scale"
-        deformationScale: z.string().optional(),
         // Exactly two: the original design, then the redesign. Use the same
         // stat labels, in the same order, for both.
         designs: z
-          .array(z.object({ label: z.string(), sequence: sequence.optional(), stats: z.array(stat).default([]) }))
+          .array(
+            z.object({
+              label: z.string(),
+              // e.g. "/media/corn-cobbler/fea-original.webp"
+              image: z.string().optional(),
+              // The color legend from that plot (Fusion auto-scales each study)
+              legend: z
+                .object({
+                  title: z.string().default('Von Mises'),
+                  unit: z.string(),
+                  min: z.number(),
+                  max: z.number(),
+                })
+                .optional(),
+              stats: z.array(stat).default([]),
+            }),
+          )
           .length(2),
         takeaway: z.string().optional(),
       })

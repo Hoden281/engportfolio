@@ -1,5 +1,5 @@
 // Shared helpers for scroll-driven image sequences drawn on a canvas.
-// Used by ScrollSequence (exploded views) and FeaStudy (FEA load animations).
+// Used by ScrollSequence (exploded views); FeaStudy uses the scroll helpers.
 //
 // Frames live at public/media/<dir>/frame_0001.<ext> ... frame_NNNN.<ext>.
 

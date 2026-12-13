@@ -196,7 +196,8 @@ const hasExploded = p.sequence || p.parts.length > 0;
   }
 
   .hero-media .render-stage img {
-    width: 100%;
+    /* Don't blow small renders up past ~1.5x, where they turn soft */
+    width: min(100%, 880px);
     height: 100%;
     object-fit: contain;
     padding: var(--space-4);

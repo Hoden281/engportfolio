@@ -8,7 +8,7 @@ category: Combat Robotics · ISU Combat Robotics Club
 date: Spring 2026
 role: Manufacturing Lead, Iowa State Combat Robotics Club
 cover: /media/corn-cobbler/hero.webp
-coverAlt: CAD render of Corn Cobbler, a 30 lb combat robot with two long weapon arms at the front, an aluminum frame, and exposed drive wheels
+coverAlt: CAD render of Corn Cobbler, a 30 lb combat robot with an aluminum chassis, a center-mounted weapon, and four forks at the front
 coverFit: contain
 heroVideo: /media/corn-cobbler/orbit.mp4
 heroPoster: /media/corn-cobbler/orbit-poster.webp

@@ -247,6 +247,9 @@ const f = featured.data;
       var(--surface-2);
   }
   .card-media img {
+    /* Out of flow, so the image can't stretch the 16:10 box */
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;

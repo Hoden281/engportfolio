@@ -7,7 +7,7 @@ status: complete
 category: Combat Robotics · ISU Combat Robotics Club
 date: PLACEHOLDER (Sept 2025 – present)
 role: Manufacturing Lead, Iowa State Combat Robotics Club
-tools: [Fusion 360, SolidWorks, FEA, CNC mill, CNC lathe, 3D printing, Carbon fiber]
+tools: [Fusion 360, SolidWorks, CNC mill, CNC lathe, 3D printing]
 stats:
   - { label: Weight class, value: PLACEHOLDER }
   - { label: Weapon, value: PLACEHOLDER }

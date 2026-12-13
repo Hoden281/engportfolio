@@ -9,15 +9,17 @@ date: PLACEHOLDER (Sept 2025 – present)
 role: Manufacturing Lead, Iowa State Combat Robotics Club
 tools: [Fusion 360, SolidWorks, FEA, CNC mill, CNC lathe, 3D printing, Carbon fiber]
 stats:
+  - { label: Weapon radius after FEA redesign, value: "+40%" }
+  - { label: Lever arm mass, value: "−10%" }
   - { label: Weight class, value: PLACEHOLDER }
-  - { label: Weapon, value: PLACEHOLDER }
   - { label: Competition result, value: PLACEHOLDER }
 problem: PLACEHOLDER. What did the robot need to do, and what constraints did you work within (weight limit, budget, rules, manufacturing methods)?
 parts:
-  - { name: Weapon, detail: "PLACEHOLDER: weapon type, material, and why you chose it." }
+  - { name: Weapon lever arms, detail: "Redesigned using FEA to extend weapon radius 40% while cutting arm mass 10%. PLACEHOLDER: weapon type and material." }
+  - { name: Carbon fiber top shell, detail: "Weight-optimized shell designed in Fusion; I found and worked with the manufacturer and supplier." }
+  - { name: Machined components, detail: "Custom parts made on the CNC mill and lathe, with 3D-printed fixtures and jigs for repeatable machining." }
   - { name: Drive system, detail: "PLACEHOLDER: motors, gearing, and wheels." }
-  - { name: Chassis, detail: "PLACEHOLDER: material, manufacturing method, and armor strategy." }
-  - { name: Electronics, detail: "PLACEHOLDER: battery, ESCs, receiver, and how they're protected." }
+  - { name: Electronics, detail: "ESCs, LiPo batteries, and motors, maintained between matches to keep the robot competition-ready." }
 ---
 
 ## Results

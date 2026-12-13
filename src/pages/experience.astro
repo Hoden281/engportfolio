@@ -2,9 +2,16 @@
 import Base from '../layouts/Base.astro';
 
 // NDA rule (see CLAUDE.md): keep everything here high-level.
-// No proprietary images, CAD, part numbers, internal data, or exact figures.
-// Figures from the resume (~8,000 items, ~10 hrs/week, 2,500 → 1,000, 60%) are
-// left out until Max confirms they're cleared for the public site.
+// No proprietary images, CAD, part numbers, or internal data.
+// The figures below come from Max's resume and he confirmed they're OK to show.
+// Don't add any figures beyond what the resume states.
+const stats = [
+  { value: '~10 hrs', label: 'of manual engineering work eliminated per week' },
+  { value: '~8,000', label: 'XML mapping items processed by automation tools' },
+  { value: '2,500 → 1,000', label: 'ECU test cases consolidated into optimized groupings' },
+  { value: '60%', label: 'less redundant test coverage' },
+];
+
 const role = {
   company: 'John Deere',
   title: 'Product Engineering Intern',
@@ -24,11 +31,11 @@ const highlights = [
   },
   {
     label: 'What I did',
-    text: 'Built Python automation tools on the ecu-test Object API to filter and modify XML mapping items across workspaces. Designed and ran custom ECU test cases on a HiL system, consolidated the test suite into optimized groupings, and helped isolate bench issues across signal, wiring, and software layers.',
+    text: 'Built Python automation tools on the ecu-test Object API to filter and modify ~8,000 XML mapping items across workspaces. Designed and ran custom ECU test cases on a HiL system to validate new engine projects against baseline configurations, and helped isolate bench issues across signal, wiring, and software layers.',
   },
   {
     label: 'The outcome',
-    text: 'Removed hours of manual engineering work each week, cut redundant test coverage substantially, and reduced test runtime and memory load.',
+    text: 'Eliminated ~10 hours per week of manual engineering effort, and consolidated 2,500 ECU test cases into 1,000 optimized groupings, cutting redundant coverage by 60% and reducing test runtime and memory load.',
   },
 ];
 
@@ -53,6 +60,19 @@ const skills = [
         <div><dt>Location</dt><dd>{role.location}</dd></div>
         <div><dt>Team</dt><dd>{role.team}</dd></div>
       </dl>
+    </div>
+  </section>
+
+  <section class="stats-section">
+    <div class="container stats">
+      {
+        stats.map((s, i) => (
+          <div class="stat" data-reveal data-reveal-delay={String(i * 0.08)}>
+            <span class="stat-value">{s.value}</span>
+            <span class="stat-label">{s.label}</span>
+          </div>
+        ))
+      }
     </div>
   </section>
 
@@ -101,6 +121,31 @@ const skills = [
   }
   .meta dd {
     margin: 0.2rem 0 0;
+    color: var(--text-muted);
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-2);
+  }
+  .stat {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .stat-value {
+    font-size: clamp(1.9rem, 1.4rem + 1.6vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  .stat-label {
+    font-size: 0.9375rem;
     color: var(--text-muted);
   }
 

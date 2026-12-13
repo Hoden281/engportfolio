@@ -38,7 +38,7 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 - Raw CAD files and raw renders stay out of git (see .gitignore; use `raw-media/` locally).
 
 ## John Deere NDA rule
-The internship section stays high-level: problem, role, tools, skills, and results in general terms. Never add proprietary images, CAD, drawings, part numbers, internal data, or exact figures unless the user explicitly says they're cleared. The user reviews this section before launch.
+The internship section stays high-level: problem, role, tools, skills, and results. Never add proprietary images, CAD, drawings, part numbers, or internal data. The user cleared the figures on their resume (~8,000 XML items, ~10 hrs/week saved, 2,500 → 1,000 test cases, 60% less redundant coverage); don't add any figures beyond those unless the user says they're cleared. The user reviews this section before launch.
 
 ## Personal info
 Show the email as a lightly obfuscated mailto link (assembled in script) to limit spam scraping. Don't add a phone number or home address.

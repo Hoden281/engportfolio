@@ -37,6 +37,22 @@
   --nav-bg: rgb(0 0 0 / 0.72);
 }
 
+[data-theme='ravens-wing'] {
+  /* Raven's Wing: #000000 #2E2E2E #4B4B4B #7D7D7D #BFBFBF (monochrome) */
+  --bg: #000;
+  --surface: #171717; /* half step between #000 and #2E2E2E for large panels */
+  --surface-2: #2e2e2e;
+  --border: #2e2e2e;
+  --border-strong: #4b4b4b;
+  --text: #f2f2f2;
+  --text-muted: #bfbfbf;
+  --text-faint: #7d7d7d;
+  --accent: #bfbfbf;
+  --accent-hover: #d9d9d9;
+  --on-accent: #000;
+  --nav-bg: rgb(0 0 0 / 0.75);
+}
+
 /* ---------- Design tokens ---------- */
 :root {
   /* Accent tints, derived so every theme gets them for free */

@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+
+// NDA rule (see CLAUDE.md): keep everything here high-level.
+// No proprietary images, CAD, part numbers, internal data, or exact figures.
+const role = {
+  company: 'John Deere',
+  title: 'Engineering Intern', // PLACEHOLDER: exact title
+  dates: 'PLACEHOLDER', // e.g. "Summer 2026"
+  location: 'PLACEHOLDER',
+  team: 'PLACEHOLDER: team or product area, in general terms',
+};
+
+const highlights = [
+  { label: 'The challenge', text: 'PLACEHOLDER. The problem the team faced, described in general terms.' },
+  { label: 'My role', text: 'PLACEHOLDER. What you owned and who you worked with.' },
+  { label: 'What I did', text: 'PLACEHOLDER. Analysis, design, testing, or build work you performed.' },
+  { label: 'The outcome', text: 'PLACEHOLDER. Results in general terms (for example, "reduced assembly time" rather than exact figures).' },
+];
+
+const skills = ['PLACEHOLDER', 'CAD', 'Design reviews', 'Cross-functional teamwork'];
+---
+
+<Base title="Experience" description="Engineering internship experience at John Deere.">
+  <section class="hero">
+    <div class="container">
+      <span class="eyebrow" data-intro>Experience</span>
+      <h1 data-intro style="--d: 0.08s">{role.company}</h1>
+      <p class="lead" data-intro style="--d: 0.16s">{role.title} · {role.dates}</p>
+      <dl class="meta" data-intro style="--d: 0.24s">
+        <div><dt>Location</dt><dd>{role.location}</dd></div>
+        <div><dt>Team</dt><dd>{role.team}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container rows">
+      {
+        highlights.map((h) => (
+          <div class="row" data-reveal>
+            <span class="eyebrow">{h.label}</span>
+            <p class="row-text">{h.text}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section skills-section">
+    <div class="container">
+      <span class="eyebrow" data-reveal>Skills applied</span>
+      <ul class="skills" data-reveal>
+        {skills.map((s) => <li>{s}</li>)}
+      </ul>
+      <p class="note" data-reveal>Project details are shared at a high level to respect confidentiality.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: clamp(5rem, 14vh, 10rem) var(--space-4);
+  }
+  .hero .lead {
+    margin-top: var(--space-2);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+  }
+  .meta dt {
+    font-size: var(--fs-eyebrow);
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .meta dd {
+    margin: 0.2rem 0 0;
+    color: var(--text-muted);
+  }
+
+  .rows {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+  .row-text {
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+
+  .skills-section {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .skills li {
+    padding: 0.5em 1.1em;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .note {
+    margin-top: var(--space-4);
+    font-size: 0.875rem;
+    color: var(--text-faint);
+  }
+
+  @media (max-width: 760px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: var(--space-1);
+    }
+  }
+</style>

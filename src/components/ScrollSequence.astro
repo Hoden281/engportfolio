@@ -1,0 +1,316 @@
+---
+// Scroll-driven image sequence (Apple-style). The section is tall; the stage
+// sticks to the screen while scroll progress picks which frame to draw.
+//
+// With `sequence`: plays public/media/<dir>/frame_0001.<ext> ... frame_NNNN.<ext>
+// Without it: draws a PLACEHOLDER isometric exploded view from `parts`.
+
+interface Props {
+  sequence?: { dir: string; frames: number; ext: string };
+  parts?: { name: string; detail: string }[];
+  /** Scroll length in viewport heights. More = slower animation. */
+  length?: number;
+  label?: string;
+}
+
+const { sequence, parts = [], length = 320, label = 'Exploded view' } = Astro.props;
+const partNames = parts.map((p) => p.name);
+---
+
+<section
+  id="exploded-view"
+  class="scroll-seq"
+  style={`--seq-length: ${length}vh`}
+  data-dir={sequence?.dir}
+  data-frames={sequence?.frames}
+  data-ext={sequence?.ext}
+  data-parts={JSON.stringify(partNames)}
+  aria-label={label}
+>
+  <div class="stage">
+    <canvas class="seq-canvas" role="img" aria-label={`${label}${partNames.length ? ': ' + partNames.join(', ') : ''}`}
+    ></canvas>
+
+    {
+      parts.length > 0 && (
+        <ol class="callouts">
+          {parts.map((p, i) => (
+            <li class="callout" data-index={i}>
+              <span class="callout-num">{String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <h3 class="callout-name">{p.name}</h3>
+                <p class="callout-detail">{p.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+
+    {!sequence && <span class="placeholder-tag seq-tag">Placeholder: replace with CAD frames</span>}
+    <div class="progress" aria-hidden="true"><span></span></div>
+  </div>
+</section>
+
+<script>
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const css = getComputedStyle(document.documentElement);
+  const color = (name: string) => css.getPropertyValue(name).trim();
+
+  document.querySelectorAll<HTMLElement>('.scroll-seq').forEach((section) => {
+    const canvas = section.querySelector<HTMLCanvasElement>('.seq-canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const callouts = [...section.querySelectorAll<HTMLElement>('.callout')];
+    const bar = section.querySelector<HTMLElement>('.progress span');
+    const parts: string[] = JSON.parse(section.dataset.parts || '[]');
+    const frameCount = Number(section.dataset.frames || 0);
+    // ?seq=0.6 in the URL freezes the animation at that point (for screenshots).
+    const pinned = new URLSearchParams(location.search).get('seq');
+    let progress = pinned !== null ? Number(pinned) : reduceMotion ? 1 : 0;
+
+    // ---------- Real frames ----------
+    const frames: HTMLImageElement[] = [];
+    if (frameCount && section.dataset.dir) {
+      const ext = section.dataset.ext || 'webp';
+      for (let i = 0; i < frameCount; i++) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = `/media/${section.dataset.dir}/frame_${String(i + 1).padStart(4, '0')}.${ext}`;
+        img.onload = () => {
+          if (Math.round(progress * (frameCount - 1)) === i) draw();
+        };
+        frames.push(img);
+      }
+    }
+
+    function drawFrame(w: number, h: number) {
+      let i = Math.round(progress * (frameCount - 1));
+      // Fall back to the nearest earlier frame that has loaded.
+      while (i > 0 && !frames[i].complete) i--;
+      const img = frames[i];
+      if (!img?.complete || !img.naturalWidth) return;
+      const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+
+    // ---------- Placeholder isometric exploded view ----------
+    const COS = Math.cos(Math.PI / 6);
+    const SIN = Math.sin(Math.PI / 6);
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    function isoBox(cx: number, cy: number, w: number, d: number, h: number, active: boolean) {
+      // Corners of the top face, projected isometrically around (cx, cy).
+      const p = (x: number, z: number, y: number) => [cx + (x - z) * COS, cy + (x + z) * SIN - y] as const;
+      const hw = w / 2;
+      const hd = d / 2;
+      const top = [p(-hw, -hd, h), p(hw, -hd, h), p(hw, hd, h), p(-hw, hd, h)];
+      const left = [p(-hw, hd, h), p(hw, hd, h), p(hw, hd, 0), p(-hw, hd, 0)];
+      const right = [p(hw, -hd, h), p(hw, hd, h), p(hw, hd, 0), p(hw, -hd, 0)];
+      const stroke = active ? color('--accent') : '#3a3a41';
+      const faces: [readonly (readonly [number, number])[], string][] = [
+        [left, active ? 'rgb(255 107 44 / 0.22)' : '#141417'],
+        [right, active ? 'rgb(255 107 44 / 0.12)' : '#0f0f12'],
+        [top, active ? 'rgb(255 107 44 / 0.32)' : '#1c1c21'],
+      ];
+      for (const [pts, fill] of faces) {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = active ? 1.5 : 1;
+        ctx.stroke();
+      }
+      return p(hw, -hd, h / 2); // right-edge anchor for the label line
+    }
+
+    function drawPlaceholder(w: number, h: number, active: number) {
+      const n = Math.max(parts.length, 3);
+      const t = ease(progress);
+      const unit = Math.min(w * 0.36, h * 0.34);
+      const mobile = w < 700;
+      const cx = mobile ? w * 0.5 : w * 0.38;
+      const thick = unit * 0.16;
+      const gap = thick * 0.15 + (t * unit * 0.6) / Math.max(n - 1, 1);
+      const stack = n * thick + (n - 1) * gap;
+      const baseY = h * 0.46 + stack / 2 - thick * 0.2;
+
+      // Draw bottom part first so upper parts overlap it.
+      for (let i = n - 1; i >= 0; i--) {
+        const level = n - 1 - i; // 0 = bottom
+        const sizes = [1, 0.82, 0.92, 0.7, 0.86, 0.6];
+        const s = sizes[i % sizes.length];
+        const y = baseY - level * (thick + gap);
+        const anchor = isoBox(cx, y, unit * s, unit * s * 0.75, thick, i === active);
+
+        const name = parts[i];
+        if (name && t > 0.25 && !mobile) {
+          const alpha = Math.min(1, (t - 0.25) / 0.3);
+          const lx = w * 0.7;
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = i === active ? color('--accent') : '#4a4a52';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(anchor[0] + 6, anchor[1]);
+          ctx.lineTo(lx - 10, anchor[1]);
+          ctx.stroke();
+          ctx.fillStyle = i === active ? color('--text') : color('--text-muted');
+          ctx.font = `600 ${Math.round(Math.max(13, unit * 0.06))}px ${color('--font')}`;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(name, lx, anchor[1]);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // ---------- Render ----------
+    function activeIndex() {
+      if (!callouts.length) return -1;
+      // Parts light up one by one through the middle of the scroll.
+      const t = (progress - 0.15) / 0.75;
+      return Math.max(0, Math.min(callouts.length - 1, Math.floor(t * callouts.length)));
+    }
+
+    function draw() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+      const active = progress > 0.12 ? activeIndex() : -1;
+      if (frames.length) drawFrame(w, h);
+      else drawPlaceholder(w, h, active);
+      callouts.forEach((c, i) => c.classList.toggle('is-active', reduceMotion || i === active));
+      if (bar) bar.style.transform = `scaleX(${progress})`;
+    }
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(canvas.clientWidth * dpr);
+      canvas.height = Math.round(canvas.clientHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    new ResizeObserver(resize).observe(canvas);
+
+    if (reduceMotion) {
+      section.classList.add('is-static');
+    } else if (pinned === null) {
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: true,
+        onUpdate: (self) => {
+          progress = self.progress;
+          draw();
+        },
+      });
+    }
+  });
+</script>
+
+<style>
+  .scroll-seq {
+    position: relative;
+    height: var(--seq-length);
+    background: var(--bg);
+  }
+  .scroll-seq.is-static {
+    height: auto;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .is-static .stage {
+    position: relative;
+  }
+  .seq-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .callouts {
+    position: absolute;
+    left: max(1.25rem, calc((100vw - var(--max-w)) / 2));
+    bottom: clamp(2rem, 6vh, 4rem);
+    width: min(340px, calc(100% - 2.5rem));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .callout {
+    position: absolute;
+    bottom: 0;
+    display: flex;
+    gap: var(--space-2);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+  }
+  .callout.is-active {
+    opacity: 1;
+    transform: none;
+  }
+  .is-static .callouts {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: auto;
+    padding: var(--space-4) 1.25rem;
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+  .is-static .callout {
+    position: static;
+  }
+  .callout-num {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--accent);
+    padding-top: 0.3em;
+  }
+  .callout-name {
+    font-size: 1.25rem;
+    margin-bottom: 0.3rem;
+  }
+  .callout-detail {
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+  }
+  .seq-tag {
+    position: absolute;
+    top: calc(var(--nav-h) + 1rem);
+    right: 1.25rem;
+  }
+  .progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--surface-2);
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .is-static .progress {
+    display: none;
+  }
+</style>

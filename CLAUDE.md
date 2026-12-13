@@ -47,3 +47,8 @@ Show the email as a lightly obfuscated mailto link (assembled in script) to limi
 - Commit after each working milestone with a clear message, and only after `npm run build` passes.
 - Always ask the user before: pushing to GitHub, deploying, buying or connecting a domain, installing software, or publishing Deere content.
 - Use placeholders for media the user hasn't sent; mark them clearly so they're easy to find (`PLACEHOLDER` in alt text or filenames).
+
+## Previewing and screenshots
+- Hero (above-the-fold) elements use `data-intro` (CSS-only load animation). Everything below uses `data-reveal` (GSAP on scroll).
+- Add `?seq=0.7` to a project URL to freeze the exploded view at that point (0 = assembled, 1 = fully exploded).
+- Headless Edge screenshots: use `--force-prefers-reduced-motion` to see final states. Headless captures of `#anchor` URLs come out blank; don't rely on them.

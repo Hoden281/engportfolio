@@ -36,6 +36,7 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 
 ## Media pipeline
 - Exploded views and animations come from Fusion 360 or SolidWorks as numbered frames (`frame_0001.png` …), 60–120 frames, dark or transparent background, same camera for the whole sequence. MP4 is a fallback.
+- FEA animations (the `fea:` block in a project file, rendered by `src/components/FeaStudy.astro`): in Fusion 360 use the **same legend min/max, camera (named view) and deformation scale** for both designs, dark background, legend visible. Results → Animate, record the region with Snipping Tool (Win+Shift+R), save to `raw-media/<slug>/`. Extract one rest → peak cycle into numbered frames with OpenCV (installed). Every number and frame must come from the real study.
 - Convert frames to WebP (or AVIF), about 1600px wide, before committing. Keep any single file under 50 MB; GitHub rejects files over 100 MB.
 - Raw CAD files and raw renders stay out of git (see .gitignore; use `raw-media/` locally).
 
@@ -53,4 +54,5 @@ Show the email as a lightly obfuscated mailto link (assembled in script) to limi
 ## Previewing and screenshots
 - Hero (above-the-fold) elements use `data-intro` (CSS-only load animation). Everything below uses `data-reveal` (GSAP on scroll).
 - Add `?seq=0.7` to a project URL to freeze the exploded view at that point (0 = assembled, 1 = fully exploded).
+- `?fea=0.5` freezes the FEA section the same way and scrolls it into view (0–0.42 original under load, 0.52–0.94 redesign).
 - Headless Edge screenshots: use `--force-prefers-reduced-motion` to see final states. Headless captures of `#anchor` URLs come out blank; don't rely on them.

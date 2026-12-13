@@ -53,14 +53,17 @@ const partNames = parts.map((p) => p.name);
 </section>
 
 <script>
-  import { gsap } from 'gsap';
-  import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-  gsap.registerPlugin(ScrollTrigger);
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const css = getComputedStyle(document.documentElement);
-  const color = (name: string) => css.getPropertyValue(name).trim();
+  import {
+    reduceMotion,
+    themeColor as color,
+    frozenProgress,
+    loadFrames,
+    frameIndex,
+    frameAt,
+    drawContain,
+    fitCanvas,
+    scrubSection,
+  } from '../scripts/frameSequence';
 
   document.querySelectorAll<HTMLElement>('.scroll-seq').forEach((section) => {
     const canvas = section.querySelector<HTMLCanvasElement>('.seq-canvas')!;
@@ -70,34 +73,20 @@ const partNames = parts.map((p) => p.name);
     const parts: string[] = JSON.parse(section.dataset.parts || '[]');
     const frameCount = Number(section.dataset.frames || 0);
     // ?seq=0.6 in the URL freezes the animation at that point (for screenshots).
-    const pinned = new URLSearchParams(location.search).get('seq');
-    let progress = pinned !== null ? Number(pinned) : reduceMotion ? 1 : 0;
+    const pinned = frozenProgress('seq');
+    let progress = pinned ?? (reduceMotion ? 1 : 0);
 
     // ---------- Real frames ----------
-    const frames: HTMLImageElement[] = [];
-    if (frameCount && section.dataset.dir) {
-      const ext = section.dataset.ext || 'webp';
-      for (let i = 0; i < frameCount; i++) {
-        const img = new Image();
-        img.decoding = 'async';
-        img.src = `/media/${section.dataset.dir}/frame_${String(i + 1).padStart(4, '0')}.${ext}`;
-        img.onload = () => {
-          if (Math.round(progress * (frameCount - 1)) === i) draw();
-        };
-        frames.push(img);
-      }
-    }
+    const frames =
+      frameCount && section.dataset.dir
+        ? loadFrames(section.dataset.dir, frameCount, section.dataset.ext || 'webp', (i) => {
+            if (frameIndex(frames, progress) === i) draw();
+          })
+        : [];
 
     function drawFrame(w: number, h: number) {
-      let i = Math.round(progress * (frameCount - 1));
-      // Fall back to the nearest earlier frame that has loaded.
-      while (i > 0 && !frames[i].complete) i--;
-      const img = frames[i];
-      if (!img?.complete || !img.naturalWidth) return;
-      const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight);
-      const dw = img.naturalWidth * scale;
-      const dh = img.naturalHeight * scale;
-      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      const img = frameAt(frames, progress);
+      if (img) drawContain(ctx, img, w, h);
     }
 
     // ---------- Placeholder isometric exploded view ----------
@@ -197,28 +186,14 @@ const partNames = parts.map((p) => p.name);
       if (bar) bar.style.transform = `scaleX(${progress})`;
     }
 
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(canvas.clientWidth * dpr);
-      canvas.height = Math.round(canvas.clientHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
-    }
-
-    new ResizeObserver(resize).observe(canvas);
+    fitCanvas(canvas, ctx, draw);
 
     if (reduceMotion) {
       section.classList.add('is-static');
     } else if (pinned === null) {
-      ScrollTrigger.create({
-        trigger: section,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: true,
-        onUpdate: (self) => {
-          progress = self.progress;
-          draw();
-        },
+      scrubSection(section, (t) => {
+        progress = t;
+        draw();
       });
     }
   });

@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ScrollSequence from '../../components/ScrollSequence.astro';
+import FeaStudy from '../../components/FeaStudy.astro';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -93,6 +94,21 @@ const hasExploded = p.sequence || p.parts.length > 0;
               <h2 data-reveal>Every part, explained.</h2>
             </div>
             <ScrollSequence sequence={p.sequence} parts={p.parts} />
+          </>
+        )}
+
+        {p.fea && (
+          <>
+            <div class="container section-head">
+              <span class="eyebrow" data-reveal>Analysis · FEA</span>
+              <h2 data-reveal>{p.fea.heading}</h2>
+              {p.fea.intro && (
+                <p class="lead fea-intro" data-reveal>
+                  {/placeholder/i.test(p.fea.intro) ? <span class="placeholder-tag">{p.fea.intro}</span> : p.fea.intro}
+                </p>
+              )}
+            </div>
+            <FeaStudy fea={p.fea} />
           </>
         )}
 
@@ -270,6 +286,10 @@ const hasExploded = p.sequence || p.parts.length > 0;
   .section-head {
     padding-top: var(--section-pad);
     padding-bottom: var(--space-4);
+  }
+  .fea-intro {
+    margin-top: var(--space-2);
+    max-width: 46ch;
   }
   .section > .section-head {
     padding-top: 0;

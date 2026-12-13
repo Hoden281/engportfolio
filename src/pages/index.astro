@@ -11,10 +11,19 @@ const f = featured.data;
 <Base>
   <!-- Hero: featured project render / animation, full screen -->
   <section class="hero" aria-labelledby="featured-title">
-    <div class:list={['hero-media', { 'is-contain': f.coverFit === 'contain' && !f.heroVideo }]}>
+    <div class:list={['hero-media', { 'is-contain': f.heroVideo || f.coverFit === 'contain', 'has-video': f.heroVideo }]}>
       {
         f.heroVideo ? (
-          <video class="js-hero-video" src={f.heroVideo} poster={f.cover} muted loop playsinline preload="metadata" aria-label={f.coverAlt || f.title} />
+          <video
+            class="js-hero-video"
+            src={f.heroVideo}
+            poster={f.heroPoster ?? f.cover}
+            muted
+            loop
+            playsinline
+            preload="auto"
+            aria-label={`Orbiting CAD view of ${f.title}`}
+          />
         ) : f.cover ? (
           <img src={f.cover} alt={f.coverAlt} fetchpriority="high" />
         ) : (
@@ -137,10 +146,25 @@ const f = featured.data;
     object-fit: cover;
   }
   /* Transparent render: fit the whole object in the space above the title */
-  .hero-media.is-contain img {
+  .hero-media.is-contain img,
+  .hero-media.is-contain video {
     object-fit: contain;
     padding: 6vh 6vw 32vh;
     filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.45));
+  }
+  /* Hero videos are rendered on pure black, so the stage is black too and the
+     frame edges disappear. (Blending the black away would also erase black
+     parts like tires on lighter themes.) The shade below fades it into --bg. */
+  .hero-media.has-video {
+    background: #000;
+  }
+  .hero-media.has-video video {
+    filter: none;
+  }
+  @media (max-width: 560px) {
+    .hero-media.is-contain video {
+      padding-inline: 0;
+    }
   }
   .hero-placeholder {
     height: 100%;

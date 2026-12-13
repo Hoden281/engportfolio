@@ -36,6 +36,10 @@ const projects = defineCollection({
     // hero when this is the featured project, e.g. "/media/corn-cobbler/hero.mp4".
     // Falls back to `cover`. Use `cover` as the poster frame.
     heroVideo: z.string().optional(),
+    // First frame of heroVideo as a still (shown while loading and for reduced motion).
+    // Hero videos should have a pure black background: the page blends black away
+    // so the object sits on the site's own background in every color scheme.
+    heroPoster: z.string().optional(),
     stats: z.array(stat).default([]),
     problem: z.string().optional(),
     // Exploded-view frames: public/media/<dir>/frame_0001.webp ... frame_NNNN.webp

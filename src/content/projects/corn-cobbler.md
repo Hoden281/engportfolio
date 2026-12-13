@@ -10,6 +10,8 @@ role: Manufacturing Lead, Iowa State Combat Robotics Club
 cover: /media/corn-cobbler/hero.webp
 coverAlt: CAD render of Corn Cobbler, a 30 lb combat robot with two long weapon arms at the front, an aluminum frame, and exposed drive wheels
 coverFit: contain
+heroVideo: /media/corn-cobbler/orbit.mp4
+heroPoster: /media/corn-cobbler/orbit-poster.webp
 tools: [Fusion 360, SolidWorks, FEA, CNC mill, CNC lathe, 3D printing, Carbon fiber]
 stats:
   - { label: Weapon radius after FEA redesign, value: "+40%" }

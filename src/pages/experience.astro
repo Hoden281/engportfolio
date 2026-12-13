@@ -3,22 +3,44 @@ import Base from '../layouts/Base.astro';
 
 // NDA rule (see CLAUDE.md): keep everything here high-level.
 // No proprietary images, CAD, part numbers, internal data, or exact figures.
+// Figures from the resume (~8,000 items, ~10 hrs/week, 2,500 → 1,000, 60%) are
+// left out until Max confirms they're cleared for the public site.
 const role = {
   company: 'John Deere',
-  title: 'Engineering Intern', // PLACEHOLDER: exact title
-  dates: 'PLACEHOLDER', // e.g. "Summer 2026"
+  title: 'Product Engineering Intern',
+  dates: 'May – August 2026',
   location: 'PLACEHOLDER',
-  team: 'PLACEHOLDER: team or product area, in general terms',
+  team: 'Engine controls validation, Hardware-in-the-Loop (HiL) testing',
 };
 
 const highlights = [
-  { label: 'The challenge', text: 'PLACEHOLDER. The problem the team faced, described in general terms.' },
-  { label: 'My role', text: 'PLACEHOLDER. What you owned and who you worked with.' },
-  { label: 'What I did', text: 'PLACEHOLDER. Analysis, design, testing, or build work you performed.' },
-  { label: 'The outcome', text: 'PLACEHOLDER. Results in general terms (for example, "reduced assembly time" rather than exact figures).' },
+  {
+    label: 'The challenge',
+    text: 'Validating new engine projects against baseline configurations meant large amounts of manual test setup and overlapping test coverage on Hardware-in-the-Loop benches.',
+  },
+  {
+    label: 'My role',
+    text: 'Product engineering intern on a team of four engineers, focused on test automation and ECU validation.',
+  },
+  {
+    label: 'What I did',
+    text: 'Built Python automation tools on the ecu-test Object API to filter and modify XML mapping items across workspaces. Designed and ran custom ECU test cases on a HiL system, consolidated the test suite into optimized groupings, and helped isolate bench issues across signal, wiring, and software layers.',
+  },
+  {
+    label: 'The outcome',
+    text: 'Removed hours of manual engineering work each week, cut redundant test coverage substantially, and reduced test runtime and memory load.',
+  },
 ];
 
-const skills = ['PLACEHOLDER', 'CAD', 'Design reviews', 'Cross-functional teamwork'];
+const skills = [
+  'Python',
+  'ecu-test',
+  'Hardware-in-the-Loop testing',
+  'Test automation',
+  'XML',
+  'Root-cause analysis',
+  'Team collaboration',
+];
 ---
 
 <Base title="Experience" description="Engineering internship experience at John Deere.">

@@ -5,7 +5,7 @@ export const site = {
   name: 'Max Hoden',
   title: 'Max Hoden | Mechanical Engineering',
   description:
-    'Mechanical Engineering student at Iowa State University. Combat robotics manufacturing lead, John Deere product engineering intern, and builder of automated machines.',
+    'Mechanical Engineering student at Iowa State University. Combat Robotics Lead, John Deere product engineering intern, and builder of automated machines.',
   tagline: 'Mechanical Engineering @ Iowa State',
   // Shown under the name in the header on every page (short form on phones).
   degree: 'B.S. Mechanical Engineering · Iowa State University',
@@ -14,7 +14,8 @@ export const site = {
   featuredProject: 'corn-cobbler',
   // Color scheme for the whole site; see src/data/themes.ts.
   theme: 'midnight' as ThemeId,
-  intro: 'I design, build, and test machines, from combat robots to automated test systems.',
+  intro:
+    "Hi, I'm Max Hoden, a Mechanical Engineering student at Iowa State University. I'm the Combat Robotics Lead at Iowa State, and I love learning new skills by working on projects in my free time. This portfolio is a detailed look at the work I'm most proud of.",
   resumeUrl: '/resume.pdf',
   // Email is split so the full address never appears in the page source.
   email: { user: 'mhoden', domain: 'iastate.edu' },

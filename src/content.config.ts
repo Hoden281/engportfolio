@@ -42,6 +42,15 @@ const projects = defineCollection({
     heroPoster: z.string().optional(),
     stats: z.array(stat).default([]),
     problem: z.string().optional(),
+    // "My role" section: what I personally did on a team project, with optional stats
+    contribution: z
+      .object({
+        heading: z.string().default('What I worked on.'),
+        intro: z.string().optional(),
+        points: z.array(z.string()).default([]),
+        stats: z.array(stat).default([]),
+      })
+      .optional(),
     // Exploded-view frames: public/media/<dir>/frame_0001.webp ... frame_NNNN.webp
     sequence: sequence.optional(),
     // Callouts shown alongside the exploded view, in assembly order

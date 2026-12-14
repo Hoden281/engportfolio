@@ -196,10 +196,11 @@ const hasExploded = p.sequence || p.parts.length > 0;
   }
 
   .hero-media .render-stage img {
-    /* Don't blow small renders up past ~1.5x, where they turn soft */
-    width: min(100%, 880px);
-    height: 100%;
-    object-fit: contain;
+    /* Natural size at most: small renders never get blown up and turn soft */
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
     padding: var(--space-4);
     border-radius: 0;
   }

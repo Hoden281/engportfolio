@@ -34,6 +34,8 @@ const sameScale = a.legend && b.legend && a.legend.min === b.legend.min && a.leg
 ---
 
 <section class="fea" style={`--fea-length: ${length}vh`} data-phase="0" aria-label={`FEA results: ${a.label} vs ${b.label}`}>
+  <!-- The track is the scroll distance the stage stays pinned for -->
+  <div class="fea-track">
   <div class="fea-stage">
     <div class="fea-view">
       {
@@ -115,6 +117,7 @@ const sameScale = a.legend && b.legend && a.legend.min === b.legend.min && a.leg
     </p>
     <div class="fea-progress" aria-hidden="true"><span class="js-progress"></span></div>
   </div>
+  </div>
 
   {
     fea.takeaway && (
@@ -152,7 +155,9 @@ const sameScale = a.legend && b.legend && a.legend.min === b.legend.min && a.leg
   /** Splits "60.5 MPa" / "+40%" / "−10%" into sign, number, decimals and suffix for counting up. */
   function parseCount(text: string) {
     const m = text.match(/^([+−-]?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
-    if (!m) return null;
+    // Count only values with a unit (MPa, %). A bare ratio like a factor of
+    // safety counting up from 0 would flash misleading values; it just appears.
+    if (!m || !m[3].trim()) return null;
     const num = Number(m[2].replace(/,/g, ''));
     const decimals = m[2].split('.')[1]?.length ?? 0;
     return { sign: m[1], num, decimals, comma: m[2].includes(','), rest: m[3], text };
@@ -206,7 +211,7 @@ const sameScale = a.legend && b.legend && a.legend.min === b.legend.min && a.leg
       requestAnimationFrame(() => section.scrollIntoView({ block: 'start' }));
     } else {
       draw(0);
-      scrubSection(section, draw);
+      scrubSection(section.querySelector<HTMLElement>('.fea-track')!, draw);
     }
   });
 </script>
@@ -215,7 +220,10 @@ const sameScale = a.legend && b.legend && a.legend.min === b.legend.min && a.leg
   .fea {
     position: relative;
   }
-  .fea.is-animated {
+  .fea-track {
+    position: relative;
+  }
+  .is-animated .fea-track {
     height: var(--fea-length);
   }
 

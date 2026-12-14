@@ -26,7 +26,7 @@ fea:
   intro: The redesign moves the weapon about 40% further out, so it reaches opponents from farther away. I ran both uprights through the same static stress study in Fusion 360 to check what that extra reach costs.
   load: 60 kN
   loadCase: Downward on the weapon shaft hole. The weapon strikes up into opponents, so the uprights take the reaction force.
-  material: "PLACEHOLDER: upright material"
+  material: 6061 aluminum
   setup: Fusion 360 static stress · same load and constraints on both designs
   designs:
     - label: Original

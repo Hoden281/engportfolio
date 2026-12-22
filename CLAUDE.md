@@ -32,7 +32,8 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 ## Adding a project
 1. Add `src/content/projects/<slug>.md` with frontmatter (title, summary, order, hero image, sequence folder + frame count, tools, role, date).
 2. Put media in `public/media/<slug>/`.
-3. The template page renders it; don't make one-off project pages unless a project truly needs a custom section.
+3. Set `status`. Only `status: complete` projects appear in the build (home cards and pages); `in-progress` and `planned` ones show only in `npm run dev`.
+4. The template page renders it; don't make one-off project pages unless a project truly needs a custom section.
 
 ## Media pipeline
 - Exploded views and animations come from Fusion 360 or SolidWorks as numbered frames (`frame_0001.png` …), 60–120 frames, dark or transparent background, same camera for the whole sequence. MP4 is a fallback.

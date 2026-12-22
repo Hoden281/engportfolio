@@ -5,7 +5,8 @@ import ScrollSequence from '../../components/ScrollSequence.astro';
 import FeaStudy from '../../components/FeaStudy.astro';
 
 export async function getStaticPaths() {
-  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  // Only finished projects are published; drafts still show in dev.
+  const projects = (await getCollection('projects', (p) => import.meta.env.DEV || p.data.status === 'complete')).sort((a, b) => a.data.order - b.data.order);
   return projects.map((project, i) => ({
     params: { slug: project.id },
     props: { project, next: projects[(i + 1) % projects.length] },

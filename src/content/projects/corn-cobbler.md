@@ -72,4 +72,4 @@ Corn Cobbler placed 4th at RoboBrawl at the University of Illinois Urbana-Champa
 
 ## What I learned
 
-Design systems with redundancy. In competition, things happen that you can't plan for, so every system needs room to absorb the unexpected, and the way systems interact needs to hold up when one of them takes damage. Building in that margin makes the whole robot more robust. PLACEHOLDER: add any other lessons you carried into the 1 lb robot.
+Design every system with redundancy. In competition, things happen that you can't plan for, so each system needs margin to absorb them, and the robot has to keep working when one system takes damage. PLACEHOLDER: add any other lessons you carried into the 1 lb robot.

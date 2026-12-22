@@ -5,7 +5,7 @@ summary: A custom tennis-ball launcher designed in SolidWorks and built from las
 order: 4
 status: in-progress
 category: Personal Project · Machine Design
-date: April 2026 – present
+date: April 2026 to present
 role: Sole designer and builder
 tools: [SolidWorks, Python, Arduino, Raspberry Pi, OpenCV, 3D printing, SendCutSend]
 stats:

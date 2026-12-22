@@ -15,7 +15,7 @@ export const site = {
   // Color scheme for the whole site; see src/data/themes.ts.
   theme: 'midnight' as ThemeId,
   intro:
-    "Hi, I'm Max Hoden, a Mechanical Engineering student at Iowa State University. I'm the Combat Robotics Lead at Iowa State, and I love learning new skills by working on projects in my free time. This portfolio is a detailed look at the work I'm most proud of.",
+    "Hi, I'm Max Hoden, a Mechanical Engineering student at Iowa State University and the school's Combat Robotics Lead. I love learning new skills by building things in my free time. These are the projects I'm proudest of.",
   resumeUrl: '/resume.pdf',
   // Email is split so the full address never appears in the page source.
   email: { user: 'mhoden', domain: 'iastate.edu' },

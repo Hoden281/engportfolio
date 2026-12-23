@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import PrinterIntro from '../components/PrinterIntro.astro';
 import { site } from '../data/site';
 
 // Only finished projects are published; drafts still show in dev.
@@ -10,7 +11,10 @@ const f = featured.data;
 ---
 
 <Base>
-  <!-- Hero: featured project render / animation, full screen -->
+  <!-- Opening: printer says hello, prints and assembles the robot arm, then the about text -->
+  <PrinterIntro />
+
+  <!-- Featured project render / animation, full screen -->
   <section class="hero" aria-labelledby="featured-title">
     <div class:list={['hero-media', { 'is-contain': f.heroVideo || f.coverFit === 'contain', 'has-video': f.heroVideo }]}>
       {
@@ -22,11 +26,11 @@ const f = featured.data;
             muted
             loop
             playsinline
-            preload="auto"
+            preload="none"
             aria-label={`Orbiting CAD view of ${f.title}`}
           />
         ) : f.cover ? (
-          <img src={f.cover} alt={f.coverAlt} fetchpriority="high" />
+          <img src={f.cover} alt={f.coverAlt} loading="lazy" />
         ) : (
           <div class="hero-placeholder">
             <span class="placeholder-tag">
@@ -39,14 +43,10 @@ const f = featured.data;
     <div class="hero-shade" aria-hidden="true"></div>
 
     <div class="container hero-copy">
-      <h1 class="hero-name" data-intro>{site.name}</h1>
-      <p class="hero-degree" data-intro style="--d: 0.08s">
-        Mechanical Engineering <span class="hero-sep" aria-hidden="true">·</span><br class="hero-br" /> Iowa State University
-      </p>
-      <div class="hero-featured" data-intro style="--d: 0.16s">
+      <div class="hero-featured" data-reveal>
         <p class="hero-feature-line">
           <span class="eyebrow">Featured project</span>
-          <span class="hero-feature-title" id="featured-title">{f.title}</span>
+          <span class="hero-feature-title" id="featured-title" role="heading" aria-level="2">{f.title}</span>
           <span class="muted">{f.tagline}</span>
         </p>
         <div class="hero-cta">
@@ -54,13 +54,6 @@ const f = featured.data;
           <a class="btn btn-ghost" href="#projects">All projects</a>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Intro -->
-  <section class="intro">
-    <div class="container">
-      <p class="intro-text" data-reveal>{site.intro}</p>
     </div>
   </section>
 
@@ -119,11 +112,13 @@ const f = featured.data;
 </Base>
 
 <script>
-  // Play the hero loop only when the visitor hasn't asked for reduced motion;
-  // otherwise the poster (cover image) stays as a still.
+  // Load and play the loop only while it's on screen, and only when the visitor
+  // hasn't asked for reduced motion; otherwise the poster stays as a still.
   const video = document.querySelector<HTMLVideoElement>('.js-hero-video');
   if (video && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    video.play().catch(() => {});
+    new IntersectionObserver(([e]) => (e.isIntersecting ? video.play().catch(() => {}) : video.pause()), {
+      rootMargin: '25%',
+    }).observe(video);
   }
 </script>
 
@@ -158,7 +153,7 @@ const f = featured.data;
   .hero-media.is-contain img,
   .hero-media.is-contain video {
     object-fit: contain;
-    padding: 4vh 6vw 46vh;
+    padding: 8vh 6vw 34vh;
     filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.45));
   }
   /* Hero videos are rendered on pure black, so the stage is black too and the
@@ -198,23 +193,7 @@ const f = featured.data;
   .hero-copy {
     padding-block: var(--space-5);
   }
-  .hero-name {
-    font-size: clamp(3.5rem, 1.6rem + 6.5vw, 8rem);
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-  }
-  .hero-degree {
-    margin-top: var(--space-2);
-    font-size: var(--fs-h3);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    color: var(--text-muted);
-  }
-  .hero-br {
-    display: none;
-  }
   .hero-featured {
-    margin-top: var(--space-4);
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
     display: flex;
@@ -231,33 +210,15 @@ const f = featured.data;
     margin-bottom: 0.25rem;
   }
   .hero-feature-title {
-    font-size: var(--fs-h3);
+    font-size: var(--fs-h2);
     font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  @media (max-width: 560px) {
-    .hero-sep {
-      display: none;
-    }
-    .hero-br {
-      display: inline;
-    }
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
   .hero-cta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
-  }
-
-  .intro {
-    padding-block: var(--space-5) 0;
-  }
-  .intro-text {
-    font-size: var(--fs-h3);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.35;
-    max-width: 44ch;
   }
 
   .section-head {

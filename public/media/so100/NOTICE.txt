@@ -1,0 +1,4 @@
+arm.bin is derived from the SO-ARM100 simulation meshes by TheRobotStudio
+(https://github.com/TheRobotStudio/SO-ARM100), licensed under the Apache License 2.0
+(see LICENSE.txt). Changes: the STL files were merged into one quantized binary
+file with recomputed normals. The geometry itself was not redesigned.

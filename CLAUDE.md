@@ -5,7 +5,7 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 @AGENTS.md
 
 ## Stack and commands
-- Astro 7 (static site) + GSAP ScrollTrigger for scroll animations. No UI framework unless asked.
+- Astro 7 (static site) + GSAP ScrollTrigger for scroll animations. three.js only for the home page printer intro, loaded after first paint. No UI framework unless asked.
 - `npm run dev`: local preview at http://localhost:4321 (see AGENTS.md for background mode)
 - `npm run build`: production build into `dist/`. Must pass before every commit.
 - `npm run preview`: serve the built site
@@ -13,7 +13,8 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 ## Folder map (planned; keep to it)
 - `src/layouts/Base.astro`: page shell, nav (Home, Projects, Experience, Resume button), footer (Email, LinkedIn, GitHub)
 - `src/styles/global.css`: design tokens. Use the tokens; don't hard-code colors or sizes in components.
-- `src/pages/index.astro`: home (name + tagline hero, project cards, Deere preview)
+- `src/pages/index.astro`: home (printer intro, about, featured project, project cards, Deere preview)
+- `src/components/PrinterIntro.astro` + `src/scripts/printerScene.ts`: the home page opening (see Printer intro)
 - `src/pages/projects/[slug].astro`: the one template every project page uses
 - `src/content/projects/<slug>.md`: one file per project (content collection)
 - `src/components/ScrollSequence.astro`: canvas image-sequence player tied to scroll
@@ -24,10 +25,17 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 ## Design rules
 - Dark, cinematic, like Apple's Pro product pages: dark backgrounds, large bold headlines, generous spacing, one accent color, restrained motion.
 - Color schemes: each theme is a `[data-theme]` block in `global.css` plus an entry in `src/data/themes.ts`. `site.theme` picks the live one; `?theme=<id>` previews another (`?theme=default` resets). `npm run dev` shows a theme switcher in the corner (not in the build).
-- Home hero shows the featured project (`site.featuredProject`) full-screen: its `heroVideo` (silent loop), else `cover`. The header always shows name + degree.
+- Home opens with the printer intro, then the about text. Below that, the featured project (`site.featuredProject`) fills the screen: its `heroVideo` (silent loop), else `cover`. The header always shows name + degree.
 - Each project page tells a story while scrolling: hero render → problem → exploded view (scroll-driven) → working animation → build/competition media → results and lessons.
 - Motion must respect `prefers-reduced-motion` (show static frames instead).
 - Mobile matters: recruiters open links on phones. Check narrow widths.
+
+## Printer intro (home page)
+- Live 3D: a stylised Bambu Lab X2D (no Bambu logo) prints the real SO-100 follower-arm parts by scroll, then they assemble on top of the printer and the arm follows the pointer beside the about text. Everything depends on scroll position, so it runs backwards too.
+- Words live in `site.ts` (`hello`, `arm`, `about`). Filament color is the theme's `--accent`.
+- Timeline, camera shots (`SHOTS_WIDE`, `SHOTS_TALL` for phones), plate layout and arm poses are the constants at the top of `printerScene.ts`.
+- The arm is TheRobotStudio's open-source design (Apache-2.0). Keep the on-page credit and `public/media/so100/LICENSE.txt` + `NOTICE.txt`. `arm.bin` is made from the STLs in `raw-media/so100/` by `node scripts/pack-so100.mjs`.
+- Reduced motion, no JS or no WebGL shows stills (`public/media/so100/hello*.webp`, `arm*.webp`, transparent, 1600×900 and 800×1700 `-tall`). Re-render them if the printer, arm or accent color changes.
 
 ## Adding a project
 1. Add `src/content/projects/<slug>.md` with frontmatter (title, summary, order, hero image, sequence folder + frame count, tools, role, date).
@@ -57,5 +65,6 @@ Show the email as a lightly obfuscated mailto link (assembled in script) to limi
 ## Previewing and screenshots
 - Hero (above-the-fold) elements use `data-intro` (CSS-only load animation). Everything below uses `data-reveal` (GSAP on scroll).
 - Add `?seq=0.7` to a project URL to freeze the exploded view at that point (0 = assembled, 1 = fully exploded).
+- `?print=0.4` freezes the home printer intro (0–1 hello, print, assembly; 1–2 about).
 - `?fea=0.5` freezes the FEA section the same way and scrolls it into view (0.06–0.36 original revealed, 0.44–0.54 crossfade, 0.6–0.9 redesign revealed).
 - Headless Edge screenshots: use `--force-prefers-reduced-motion` to see final states. Headless captures of `#anchor` URLs come out blank; don't rely on them.

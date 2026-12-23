@@ -1,0 +1,414 @@
+---
+// Home page opening: the printer says hello, prints the SO-100 arm as you
+// scroll, the arm assembles itself, then stands beside the about text.
+// The 3D scene is src/scripts/printerScene.ts, loaded after the text is up.
+//
+// Reduced motion, no JS or no WebGL: two still images instead.
+// ?print=0.4 freezes the scene there (0–1 print and assembly, 1–2 about).
+import { site } from '../data/site';
+
+const { hello, arm, about } = site;
+const media = '/media/so100';
+---
+
+<section class="intro3d is-static" aria-label="Introduction">
+  <script is:inline>
+    // Static is the default (no JS). Go live before first paint if motion is welcome.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('print'))
+      document.currentScript.parentElement.classList.remove('is-static');
+  </script>
+  <div class="stage">
+    <canvas class="js-scene" aria-hidden="true"></canvas>
+    <picture class="still">
+      <source media="(max-aspect-ratio: 115/100)" srcset={`${media}/hello-tall.webp`} />
+      <img src={`${media}/hello.webp`} alt="A 3D printer with a glass door and a touchscreen that reads Hello" loading="lazy" />
+    </picture>
+
+    <div class="container copy hello">
+      <h1 data-intro>{hello.title}</h1>
+      <p class="degree" data-intro style="--d: 0.08s">{hello.line}</p>
+      <p class="cue" data-intro style="--d: 0.5s"><span class="cue-line" aria-hidden="true"></span>{hello.cue}</p>
+    </div>
+
+    <div class="container copy hud" aria-hidden="true">
+      <p class="hud-name">{arm.name}</p>
+      <p class="hud-layer">Layer <span class="js-layer">0</span> <span class="faint">/ <span class="js-layers"></span></span></p>
+      <div class="hud-bar"><span class="js-bar"></span></div>
+    </div>
+
+    <div class="container copy built">
+      <h2>{arm.title}</h2>
+      <p class="lead">{arm.text}</p>
+      <p class="credit">
+        {arm.credit} <a href={arm.sourceUrl} target="_blank" rel="noopener">{arm.source}</a>
+      </p>
+    </div>
+  </div>
+  <div class="flow">
+  <!-- Scroll distance for the print and assembly -->
+  <div class="track js-track"></div>
+
+  <div class="about js-about" id="about">
+    <picture class="still">
+      <source media="(max-aspect-ratio: 115/100)" srcset={`${media}/arm-tall.webp`} />
+      <img src={`${media}/arm.webp`} alt="The assembled SO-100 robot arm standing on the printer" loading="lazy" />
+    </picture>
+    <div class="container">
+      <div class="about-copy">
+        <span class="eyebrow">{about.eyebrow}</span>
+        <h2>{about.title}</h2>
+        {about.text.map((p) => <p class="lead">{p}</p>)}
+        <p class="credit static-only">
+          Pictured: my {arm.name}. {arm.credit} <a href={arm.sourceUrl} target="_blank" rel="noopener">{arm.source}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<script>
+  import { reduceMotion, frozenProgress, scrubSection, clamp01 } from '../scripts/frameSequence';
+  import { gsap } from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  const root = document.querySelector<HTMLElement>('.intro3d')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+
+  // ?print=1.5 → print 1, about 0.5
+  const raw = Number(new URLSearchParams(location.search).get('print'));
+  const frozen = frozenProgress('print') === null ? null : { print: clamp01(raw), about: clamp01(raw - 1) };
+
+  if (!reduceMotion || frozen) start().catch((err) => {
+    // No WebGL, or a file failed to load: fall back to the stills
+    console.warn('Printer scene unavailable:', err);
+    root.classList.add('is-static');
+    ScrollTrigger.refresh();
+  });
+
+  async function start() {
+    const state = { print: 0, about: 0 };
+    let scene: import('../scripts/printerScene').PrinterScene | undefined;
+    let layers = 0;
+    let progressOf = (_: number) => 0;
+
+    const text = { hello: $('.hello'), hud: $('.hud'), built: $('.built') };
+    const between = (t: number, a: number, b: number, c: number, d: number) => Math.min(clamp01((t - a) / (b - a)), clamp01((d - t) / (d - c)));
+    const show = (el: HTMLElement, o: number) => {
+      el.style.opacity = String(o);
+      el.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+      el.style.setProperty('--shift', String(1 - o));
+    };
+    function update() {
+      const { print, about } = state;
+      scene?.set(print, about);
+      show(text.hello, clamp01(1 - (print - 0.02) / 0.07));
+      show(text.hud, scene ? between(print, 0.15, 0.19, 0.6, 0.64) : 0);
+      show(text.built, Math.min(clamp01((print - 0.88) / 0.07), clamp01(1 - about / 0.35)));
+      const p = progressOf(print);
+      $('.js-layer').textContent = String(Math.round(p * layers));
+      $('.js-bar').style.transform = `scaleX(${p})`;
+    }
+    update();
+
+    if (!frozen) {
+      scrubSection($('.js-track'), (t) => {
+        state.print = t;
+        update();
+      });
+      ScrollTrigger.create({
+        trigger: $('.js-about'),
+        start: 'top bottom',
+        end: 'top top',
+        scrub: true,
+        onUpdate: (self) => {
+          state.about = self.progress;
+          update();
+        },
+      });
+      gsap.from('.about-copy > *', {
+        opacity: 0, y: 32, duration: 0.9, ease: 'power3.out', stagger: 0.09,
+        scrollTrigger: { trigger: '.about-copy', start: 'top 75%', once: true },
+      });
+    }
+
+    const mod = await import('../scripts/printerScene');
+    await document.fonts.ready;
+    scene = await mod.createPrinterScene($<HTMLCanvasElement>('.js-scene'), '/media/so100/arm.bin');
+    layers = mod.LAYERS;
+    progressOf = mod.printProgress;
+    $('.js-layers').textContent = String(layers);
+    if (frozen) Object.assign(state, frozen);
+    update();
+    scene.still();
+    root.classList.add('is-ready');
+
+    if (frozen) {
+      root.classList.add('is-frozen');
+      if (frozen.about > 0) $('.js-about').scrollIntoView();
+      return;
+    }
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') scene!.point((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
+    }, { passive: true });
+    // Only render while the scene is on screen
+    new IntersectionObserver(([e]) => scene!.play(e.isIntersecting)).observe(root);
+  }
+</script>
+
+<style>
+  .intro3d {
+    position: relative;
+    margin-top: calc(var(--nav-h) * -1);
+    --glow: radial-gradient(ellipse 60% 55% at 62% 48%, color-mix(in srgb, var(--surface-2) 75%, transparent), transparent 75%);
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--glow), var(--bg);
+  }
+  .js-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.9s var(--ease);
+  }
+  .is-ready .js-scene {
+    opacity: 1;
+  }
+  .is-frozen .js-scene {
+    transition: none;
+  }
+  .still {
+    display: none;
+  }
+  .track {
+    height: 520vh;
+  }
+
+  /* ---------- Text over the scene ---------- */
+  .copy {
+    position: absolute;
+    left: 0;
+    right: 0;
+    translate: 0 calc(var(--shift, 0) * -24px);
+  }
+  .hello {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .hello h1 {
+    font-size: clamp(3.4rem, 1.2rem + 6.4vw, 8rem);
+    line-height: 0.92;
+    white-space: pre-line;
+  }
+  .degree {
+    margin-top: var(--space-3);
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-muted);
+    max-width: 14em;
+    text-wrap: balance;
+  }
+  .cue {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+    font-weight: 600;
+  }
+  /* A line of filament being laid down */
+  .cue-line {
+    width: 4.5rem;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--accent);
+    transform-origin: left;
+    animation: extrude 2.4s var(--ease) infinite;
+  }
+  @keyframes extrude {
+    0% { transform: scaleX(0); }
+    60%, 85% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+  }
+
+  .hud {
+    bottom: clamp(2rem, 7vh, 4.5rem);
+    visibility: hidden;
+  }
+  .hud::before {
+    content: '';
+    position: absolute;
+    inset: -6rem -10vw -6rem -50vw;
+    z-index: -1;
+    background: radial-gradient(ellipse 50% 50% at 50% 55%, color-mix(in srgb, var(--bg) 85%, transparent), transparent);
+  }
+  .hud-name {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .hud-layer {
+    font-size: var(--fs-h2);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .faint {
+    color: var(--text-muted);
+  }
+  .hud-bar {
+    width: min(22rem, 100%);
+    height: 4px;
+    margin-top: var(--space-2);
+    border-radius: 4px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .hud-bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  .built {
+    top: 50%;
+    transform: translateY(-50%);
+    visibility: hidden;
+  }
+  .built h2 {
+    max-width: 7em;
+  }
+  .built .lead {
+    margin-top: var(--space-3);
+    max-width: 24em;
+  }
+  .credit {
+    margin-top: var(--space-2);
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+
+  /* ---------- About, scrolling over the scene's last shot ---------- */
+  .about {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    align-items: center;
+    padding-block: calc(var(--nav-h) + var(--space-4)) var(--space-5);
+  }
+  .about-copy {
+    max-width: min(31rem, 44vw);
+    display: grid;
+    gap: var(--space-3);
+  }
+  .about-copy .eyebrow {
+    margin: 0;
+  }
+  .about-copy .lead {
+    max-width: none;
+    font-size: clamp(1.1rem, 1rem + 0.35vw, 1.3rem);
+  }
+  /* Starts level with the stage, so the stage stays pinned behind all of it */
+  .flow {
+    position: relative;
+    margin-top: -100vh;
+    margin-top: -100svh;
+    pointer-events: none;
+  }
+  .about-copy {
+    pointer-events: auto;
+  }
+
+  /* Same cutoff as the camera's SHOTS_TALL in printerScene.ts */
+  @media (max-aspect-ratio: 115/100) {
+    .hello {
+      top: calc(var(--nav-h) + var(--space-4));
+      transform: none;
+    }
+    .hello h1 {
+      font-size: clamp(3.2rem, 17vw, 5.5rem);
+    }
+    .degree {
+      margin-top: var(--space-2);
+      font-size: 1.125rem;
+    }
+    .cue {
+      margin-top: var(--space-2);
+    }
+    .built {
+      top: auto;
+      bottom: var(--space-4);
+      transform: none;
+    }
+    .built::before {
+      content: '';
+      position: absolute;
+      inset: -5rem -2rem -3rem;
+      z-index: -1;
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 88%, transparent) 6rem);
+    }
+    .built .lead {
+      margin-top: var(--space-2);
+    }
+    .about {
+      align-items: end;
+      padding-block: 46svh var(--space-4);
+      background: linear-gradient(to bottom, transparent 30svh, color-mix(in srgb, var(--bg) 92%, transparent) 52svh);
+    }
+    .about-copy {
+      max-width: 34rem;
+      gap: var(--space-2);
+    }
+  }
+
+  /* ---------- Stills: reduced motion, no JS, no WebGL ---------- */
+  .is-static .track,
+  .is-static .hud,
+  .is-static .built,
+  .is-static .js-scene,
+  .is-static .cue {
+    display: none;
+  }
+  .is-static .stage {
+    position: relative;
+  }
+  .is-static .flow {
+    margin-top: 0;
+  }
+  .is-static .still {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+  .still img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 75% 50%;
+  }
+  @media (max-aspect-ratio: 115/100) {
+    .still img {
+      object-position: 50% 50%;
+    }
+  }
+  .is-static .about {
+    overflow: hidden;
+    background: var(--glow), var(--bg);
+  }
+  .is-static .about .container {
+    position: relative;
+  }
+  .intro3d:not(.is-static) .static-only {
+    display: none;
+  }
+</style>

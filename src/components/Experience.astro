@@ -2,9 +2,11 @@
 // Home page experience section: a ruled list of jobs and tag rows of skills.
 // All content is in src/data/experience.ts; add a job there and it shows up here.
 //
-// While scrolling, a printer nozzle lays a strand of filament down the section.
+// While scrolling, a top-down 9RX tractor (stylised, no logo) drives down the
+// section and leaves tread marks. Like the real one it steers by bending in the
+// middle: the front and rear halves follow the path separately.
 // The path is built from the real layout, so it adapts to any number of jobs.
-// Reduced motion: the finished strand, no nozzle.
+// Reduced motion: parked at the end with the marks already laid.
 import { experience, experienceIntro, skills } from '../data/experience';
 
 const tags = { incoming: 'Incoming', current: 'Now' };
@@ -12,12 +14,57 @@ const tags = { incoming: 'Incoming', current: 'Now' };
 
 <section class="section exp" id="experience" aria-labelledby="exp-title">
   <div class="container exp-wrap">
-    <svg class="strand" aria-hidden="true">
-      <path class="strand-line" />
-      <path class="strand-shine" />
-      <g class="nozzle">
-        <rect x="-15" y="-50" width="30" height="24" rx="4" />
-        <path d="M-10 -26 H10 V-17 L3.5 -5 H-3.5 L-10 -17 Z" />
+    <svg class="field" aria-hidden="true">
+      <mask id="driven" maskUnits="userSpaceOnUse" x="-100" y="-100" width="10000" height="100000">
+        <path class="js-driven" />
+      </mask>
+      <g mask="url(#driven)">
+        <path class="rut" />
+        <path class="lugs" />
+      </g>
+    </svg>
+
+    <!-- Drawn facing right, 1 unit = 1px at full size; each half is centred on its axle -->
+    <svg class="field tractor" aria-hidden="true">
+      <defs>
+        <linearGradient id="beam"><stop offset="0" stop-color="#fff3c4" stop-opacity="0.4" /><stop offset="1" stop-color="#fff3c4" stop-opacity="0" /></linearGradient>
+      </defs>
+      <circle class="js-joint black" r="7" />
+      <g class="js-rear">
+        <path class="black" d="M-33 -4 H-20 V4 H-33 Z M-34 -9 h4 v18 h-4 Z" />
+        {[-18.5, 18.5].map((y) => (
+          <g transform={`translate(0 ${y})`}>
+            <rect class="belt" x="-21" y="-7.5" width="42" height="15" rx="4.5" />
+            <path class="bars" d="M-20 0 H20" />
+          </g>
+        ))}
+        <rect class="black" x="-10" y="-13" width="20" height="26" />
+        <path class="green" d="M-22 -9 Q-22 -11 -20 -11 H15 L20 -7 V7 L15 11 H-20 Q-22 11 -22 9 Z" />
+        <path class="green-dark" d="M-17 -7 H8 V7 H-17 Z" />
+        <path class="green" d="M-11 -17.5 H11 V-11 H-11 Z M-11 11 H11 V17.5 H-11 Z" />
+        <path class="yellow" d="M-22 -8 h2.5 v4 h-2.5 Z M-22 4 h2.5 v4 h-2.5 Z" />
+      </g>
+      <g class="js-front">
+        <path class="beam" d="M37 -7 L125 -34 V34 L37 7 Z" />
+        {[-18.5, 18.5].map((y) => (
+          <g transform={`translate(0 ${y})`}>
+            <rect class="belt" x="-21" y="-7.5" width="42" height="15" rx="4.5" />
+            <path class="bars" d="M-20 0 H20" />
+          </g>
+        ))}
+        <rect class="black" x="-8" y="-13" width="20" height="26" />
+        <path class="green" d="M-8 -17.5 H12 V-10 H-8 Z M-8 10 H12 V17.5 H-8 Z" />
+        <!-- Hood, with the black centre panel, grille and exhaust -->
+        <path class="green" d="M-6 -10.5 H27 Q37 -9.5 38 -5 V5 Q37 9.5 27 10.5 H-6 Z" />
+        <path class="black" d="M0 -4 H29 L33 -2.5 V2.5 L29 4 H0 Z" />
+        <path class="yellow" d="M-2 -9.4 H26 V-8 H-2 Z M-2 8 H26 V9.4 H-2 Z" />
+        <path class="lamp" d="M34 -7.6 L37.4 -5.4 V-2.6 L35 -3.4 Z M34 7.6 L37.4 5.4 V2.6 L35 3.4 Z" />
+        <circle class="steel" cx="3" cy="12.5" r="2.4" />
+        <!-- Cab: glass, roof, GPS receiver -->
+        <rect class="glass" x="-25" y="-13" width="23" height="26" rx="3" />
+        <rect class="green" x="-23" y="-11" width="18" height="22" rx="3.5" />
+        <rect class="green-dark" x="-20" y="-8" width="11" height="16" rx="2" />
+        <circle class="yellow" cx="-6.5" cy="0" r="2.8" />
       </g>
     </svg>
 
@@ -76,9 +123,14 @@ const tags = { incoming: 'Incoming', current: 'Now' };
 
   const wrap = document.querySelector<HTMLElement>('.exp-wrap')!;
   const $ = <T extends Element>(s: string) => wrap.querySelector<T>(s)!;
-  const lines = [...wrap.querySelectorAll<SVGPathElement>('.strand-line, .strand-shine')];
-  const nozzle = $<SVGGElement>('.nozzle');
+  const path = $<SVGPathElement>('.js-driven');
+  const rear = $<SVGGElement>('.js-rear'), front = $<SVGGElement>('.js-front'), joint = $<SVGCircleElement>('.js-joint');
+  const bars = [...wrap.querySelectorAll<SVGPathElement>('.bars')];
+  const AXLES = 52; // front to rear axle
+  const GAUGE = 18.5; // centre line to each track
+  const TREAD = 15; // track width
   let length = 0;
+  let scale = 1;
   let progress = reduceMotion ? 1 : 0;
 
   // Position inside the wrapper, ignoring the reveal animation's transforms
@@ -94,31 +146,71 @@ const tags = { incoming: 'Incoming', current: 'Now' };
     const start = top(jobs), end = start + jobs.offsetHeight;
     let d: string;
     if (matchMedia('(max-width: 860px)').matches) {
-      // One column: straight down the left margin
-      d = `M 6 ${start} L 6 ${end}`;
+      // One column: a smaller tractor, straight down the left margin
+      scale = 0.62;
+      d = `M 17 ${start + 18} L 17 ${end - 24}`;
     } else {
-      // Under the headline, down the gap before the bullet points, out to the right
+      // Under the headline, down the gap before the bullet points, parked out to the right
+      scale = 1.15;
       const what = $<HTMLElement>('.job-what');
       const x = what.offsetLeft - 44;
       const y0 = start - 34, y1 = end + 34;
-      const bend = Math.min(190, (y1 - y0) * 0.36), foot = Math.min(110, bend);
-      d = `M 6 ${y0 - 6} C ${x * 0.35} ${y0 + 6}, ${x - bend * 1.7} ${y0 - 6}, ${x - bend} ${y0}
-           C ${x - bend * 0.3} ${y0 + 6}, ${x} ${y0 + bend * 0.4}, ${x} ${y0 + bend}
+      const bend = Math.min(190, (y1 - y0) * 0.36), foot = Math.min(115, bend);
+      d = `M 38 ${y0} C ${x * 0.35} ${y0 + 5}, ${x - bend * 1.7} ${y0 - 5}, ${x - bend} ${y0}
+           C ${x - bend * 0.35} ${y0 + 5}, ${x} ${y0 + bend * 0.35}, ${x} ${y0 + bend}
            L ${x} ${y1 - foot}
-           C ${x} ${y1 - foot * 0.35}, ${x + foot * 0.35} ${y1}, ${x + foot} ${y1} L ${w - 6} ${y1}`;
+           C ${x} ${y1 - foot * 0.35}, ${x + foot * 0.35} ${y1}, ${x + foot} ${y1} L ${w - 46} ${y1}`;
     }
-    for (const l of lines) l.setAttribute('d', d);
-    length = lines[0].getTotalLength();
-    for (const l of lines) l.style.strokeDasharray = `${length}`;
+    path.setAttribute('d', d);
+    length = path.getTotalLength();
+    path.style.strokeWidth = `${64 * scale}`;
+    path.style.strokeDasharray = `${length} ${length + 100}`;
+    drawTread();
     draw();
   }
 
+  /** Point on the path and the direction of travel there. */
+  function at(s: number) {
+    const p = path.getPointAtLength(s);
+    const a = path.getPointAtLength(Math.max(0, s - 1)), b = path.getPointAtLength(Math.min(length, s + 1));
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return { x: p.x, y: p.y, tx: (b.x - a.x) / l, ty: (b.y - a.y) / l };
+  }
+
+  /** Two pressed-in ruts with chevron lug marks, following the path. */
+  function drawTread() {
+    let lugs = '';
+    const ruts = ['', ''];
+    const half = (TREAD / 2) * scale, sweep = 5 * scale;
+    for (let s = 0; s <= length; s += 8 * scale) {
+      const { x, y, tx, ty } = at(s);
+      [-1, 1].forEach((side, i) => {
+        const cx = x - ty * GAUGE * scale * side, cy = y + tx * GAUGE * scale * side;
+        const pt = (across: number, along: number) =>
+          `${(cx - ty * across + tx * along).toFixed(1)} ${(cy + tx * across + ty * along).toFixed(1)}`;
+        ruts[i] += `${ruts[i] ? 'L' : 'M'}${pt(0, 0)}`;
+        lugs += `M${pt(-half, -sweep)}L${pt(-half * 0.12, 0)}M${pt(half, -sweep)}L${pt(half * 0.12, 0)}`;
+      });
+    }
+    $('.rut').setAttribute('d', ruts.join(''));
+    $('.lugs').setAttribute('d', lugs);
+    wrap.style.setProperty('--s', String(scale));
+  }
+
   function draw() {
-    for (const l of lines) l.style.strokeDashoffset = `${length * (1 - progress)}`;
-    const p = lines[0].getPointAtLength(length * progress);
-    nozzle.setAttribute('transform', `translate(${p.x} ${p.y})`);
-    nozzle.style.opacity = !reduceMotion && progress > 0.002 && progress < 0.998 ? '1' : '0';
-    wrap.classList.add('has-strand');
+    // The rear axle starts at 0, so the whole tractor is on the path from the start
+    const base = AXLES * scale;
+    const s = base + (length - base) * progress;
+    const place = (el: SVGElement, d: number) => {
+      const { x, y, tx, ty } = at(d);
+      el.setAttribute('transform', `translate(${x} ${y}) rotate(${(Math.atan2(ty, tx) * 180) / Math.PI}) scale(${scale})`);
+    };
+    place(front, s);
+    place(rear, s - base);
+    place(joint, s - base / 2);
+    for (const b of bars) b.style.strokeDashoffset = `${-(s / scale) % 6}`; // the belts roll
+    path.style.strokeDashoffset = `${length - (s - base)}`;
+    wrap.classList.add('has-tractor');
   }
 
   new ResizeObserver(layout).observe(wrap);
@@ -149,8 +241,8 @@ const tags = { incoming: 'Incoming', current: 'Now' };
     isolation: isolate;
   }
 
-  /* ---------- Filament strand ---------- */
-  .strand {
+  /* ---------- Tractor and tread marks ---------- */
+  .field {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -160,32 +252,69 @@ const tags = { incoming: 'Incoming', current: 'Now' };
     visibility: hidden;
     pointer-events: none;
   }
-  .has-strand .strand {
+  .has-tractor .field {
     visibility: visible;
   }
-  .strand path {
+  .field path {
+    stroke-linecap: butt;
+  }
+  .js-driven {
     fill: none;
-    stroke-linecap: round;
+    stroke: #fff; /* mask: white = visible */
+  }
+  .rut {
+    fill: none;
+    stroke: color-mix(in srgb, var(--bg) 70%, black);
+    stroke-width: calc(16px * var(--s, 1));
     stroke-linejoin: round;
   }
-  .strand .strand-line {
-    stroke: var(--accent);
-    stroke-width: 12;
+  .lugs {
+    fill: none;
+    stroke: var(--text-faint);
+    stroke-width: calc(2.6px * var(--s, 1));
   }
-  .strand .strand-shine {
-    stroke: color-mix(in srgb, var(--accent) 65%, white);
-    stroke-width: 2.5;
-    translate: -2px -2px;
-    opacity: 0.7;
+  /* Machine colors, the same in every theme */
+  .tractor {
+    --green: #3c8230;
+    --green-dark: #2a5f22;
+    --yellow: #ffd91a;
+    z-index: 1;
+    filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.45));
   }
-  .nozzle {
-    transition: opacity 0.25s var(--ease);
+  .green {
+    fill: var(--green);
   }
-  .nozzle rect {
-    fill: var(--text-muted);
+  .green-dark {
+    fill: var(--green-dark);
   }
-  .nozzle path {
-    fill: var(--text);
+  .yellow {
+    fill: var(--yellow);
+  }
+  .black {
+    fill: #17181a;
+  }
+  .belt {
+    fill: #0f1011;
+    stroke: #3a3c40;
+    stroke-width: 0.8;
+  }
+  .bars {
+    fill: none;
+    stroke: #4d5157;
+    stroke-width: 13;
+    stroke-dasharray: 2.4 3.6;
+  }
+  .glass {
+    fill: #7d95a3;
+  }
+  .steel {
+    fill: #b9bdc3;
+  }
+  .lamp {
+    fill: #fff3c4;
+  }
+  .beam {
+    fill: url(#beam);
   }
 
   /* ---------- Heading ---------- */
@@ -337,9 +466,9 @@ const tags = { incoming: 'Incoming', current: 'Now' };
     .job-what {
       margin-left: 0;
     }
-    /* Room for the strand */
+    /* Room for the tractor */
     .jobs {
-      padding-left: 2.25rem;
+      padding-left: 3rem;
     }
     .job:first-child {
       border-top: 0;

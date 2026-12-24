@@ -18,7 +18,7 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 - `src/pages/projects/[slug].astro`: the one template every project page uses
 - `src/content/projects/<slug>.md`: one file per project (content collection)
 - `src/components/ScrollSequence.astro`: canvas image-sequence player tied to scroll
-- `src/components/Experience.astro`: home page experience section (jobs + skill tags). Content is `src/data/experience.ts`: add a job by copying a block, newest first. The filament strand and nozzle adapt to any number of jobs.
+- `src/components/Experience.astro`: home page experience section (jobs + skill tags). Content is `src/data/experience.ts`: add a job by copying a block, newest first. A stylised top-down 9RX tractor (no Deere logo) drives down it on scroll, leaving tread marks; the path adapts to any number of jobs.
 - `src/pages/experience.astro`: John Deere internship detail, linked from that job's `link`. The nav's Experience link goes to the home section.
 - `public/resume.pdf`: resume (the nav button links here)
 - `public/media/<project-slug>/`: web-ready images, frame sequences, video

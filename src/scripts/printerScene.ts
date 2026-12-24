@@ -462,7 +462,9 @@ export async function createPrinterScene(canvas: HTMLCanvasElement, armUrl: stri
     // Waiting where the door shows it; parked at the back once the print is done
     let x = done ? 1.25 : 0.35, z = done ? -1.35 : 0.5;
     if (printing) {
-      const open = printed.filter((p) => p.height > height);
+      // On the last layer nothing is taller than `height`: stay on the tallest part
+      const unfinished = printed.filter((p) => p.height > height);
+      const open = unfinished.length ? unfinished : [printed.reduce((a, b) => (b.height > a.height ? b : a))];
       const slotT = time / 1.1;
       const { box } = open[Math.floor(slotT) % open.length];
       const within = slotT % 1;

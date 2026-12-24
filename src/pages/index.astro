@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import Experience from '../components/Experience.astro';
 import PrinterIntro from '../components/PrinterIntro.astro';
 import { site } from '../data/site';
 
@@ -94,21 +95,8 @@ const f = featured.data;
     </div>
   </section>
 
-  <!-- Experience preview -->
-  <section class="section experience">
-    <div class="container exp-inner">
-      <div>
-        <span class="eyebrow" data-reveal>Experience</span>
-        <h2 data-reveal>Product Engineering Intern, John Deere.</h2>
-      </div>
-      <div class="exp-text">
-        <p class="lead" data-reveal>
-          Summer 2026. Built Python test automation that saved ~10 hours of manual engineering a week, and cut redundant ECU test coverage by 60% on Hardware-in-the-Loop systems.
-        </p>
-        <a class="btn btn-ghost" href="/experience" data-reveal>Read more</a>
-      </div>
-    </div>
-  </section>
+  <!-- Experience: jobs and skills come from src/data/experience.ts -->
+  <Experience />
 </Base>
 
 <script>
@@ -303,25 +291,8 @@ const f = featured.data;
     color: var(--accent);
   }
 
-  .experience {
-    background: var(--surface);
-    border-top: 1px solid var(--border);
-  }
-  .exp-inner {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: var(--space-4);
-    align-items: end;
-  }
-  .exp-text {
-    display: grid;
-    gap: var(--space-3);
-    justify-items: start;
-  }
-
   @media (max-width: 760px) {
-    .grid,
-    .exp-inner {
+    .grid {
       grid-template-columns: 1fr;
     }
   }

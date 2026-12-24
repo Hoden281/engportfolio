@@ -1,0 +1,364 @@
+---
+// Home page experience section: a ruled list of jobs and tag rows of skills.
+// All content is in src/data/experience.ts; add a job there and it shows up here.
+//
+// While scrolling, a printer nozzle lays a strand of filament down the section.
+// The path is built from the real layout, so it adapts to any number of jobs.
+// Reduced motion: the finished strand, no nozzle.
+import { experience, experienceIntro, skills } from '../data/experience';
+
+const tags = { incoming: 'Incoming', current: 'Now' };
+---
+
+<section class="section exp" id="experience" aria-labelledby="exp-title">
+  <div class="container exp-wrap">
+    <svg class="strand" aria-hidden="true">
+      <path class="strand-line" />
+      <path class="strand-shine" />
+      <g class="nozzle">
+        <rect x="-15" y="-50" width="30" height="24" rx="4" />
+        <path d="M-10 -26 H10 V-17 L3.5 -5 H-3.5 L-10 -17 Z" />
+      </g>
+    </svg>
+
+    <header class="exp-head">
+      <h2 id="exp-title" data-reveal>Experience</h2>
+      <p data-reveal>{experienceIntro}</p>
+    </header>
+
+    <ol class="jobs">
+      {
+        experience.map((job) => (
+          <li class="job">
+            <div class="job-when" data-reveal>
+              {job.status && <span class="tag">{tags[job.status]}</span>}
+              {job.dates && <span>{job.dates}</span>}
+            </div>
+            <div class="job-who" data-reveal>
+              <h3>{job.title}</h3>
+              <p>{[job.org, job.place].filter(Boolean).join(' · ')}</p>
+            </div>
+            <div class="job-what" data-reveal>
+              <ul>
+                {job.points.map((p) => <li set:html={p} />)}
+              </ul>
+              {job.link && (
+                <a href={job.link}>
+                  More about this role<span class="sr-only">: {job.title}, {job.org}</span> →
+                </a>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <dl class="skills">
+      {
+        skills.map((s) => (
+          <div data-reveal>
+            <dt>{s.label}</dt>
+            <dd>
+              <ul>
+                {s.items.map((i) => <li>{i}</li>)}
+              </ul>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+
+<script>
+  import { reduceMotion } from '../scripts/frameSequence';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  const wrap = document.querySelector<HTMLElement>('.exp-wrap')!;
+  const $ = <T extends Element>(s: string) => wrap.querySelector<T>(s)!;
+  const lines = [...wrap.querySelectorAll<SVGPathElement>('.strand-line, .strand-shine')];
+  const nozzle = $<SVGGElement>('.nozzle');
+  let length = 0;
+  let progress = reduceMotion ? 1 : 0;
+
+  // Position inside the wrapper, ignoring the reveal animation's transforms
+  const top = (el: HTMLElement) => {
+    let y = 0;
+    for (let n: HTMLElement | null = el; n && n !== wrap; n = n.offsetParent as HTMLElement | null) y += n.offsetTop;
+    return y;
+  };
+
+  function layout() {
+    const w = wrap.clientWidth;
+    const jobs = $<HTMLElement>('.jobs');
+    const start = top(jobs), end = start + jobs.offsetHeight;
+    let d: string;
+    if (matchMedia('(max-width: 860px)').matches) {
+      // One column: straight down the left margin
+      d = `M 6 ${start} L 6 ${end}`;
+    } else {
+      // Under the headline, down the gap before the bullet points, out to the right
+      const what = $<HTMLElement>('.job-what');
+      const x = what.offsetLeft - 44;
+      const y0 = start - 34, y1 = end + 34;
+      const bend = Math.min(190, (y1 - y0) * 0.36), foot = Math.min(110, bend);
+      d = `M 6 ${y0 - 6} C ${x * 0.35} ${y0 + 6}, ${x - bend * 1.7} ${y0 - 6}, ${x - bend} ${y0}
+           C ${x - bend * 0.3} ${y0 + 6}, ${x} ${y0 + bend * 0.4}, ${x} ${y0 + bend}
+           L ${x} ${y1 - foot}
+           C ${x} ${y1 - foot * 0.35}, ${x + foot * 0.35} ${y1}, ${x + foot} ${y1} L ${w - 6} ${y1}`;
+    }
+    for (const l of lines) l.setAttribute('d', d);
+    length = lines[0].getTotalLength();
+    for (const l of lines) l.style.strokeDasharray = `${length}`;
+    draw();
+  }
+
+  function draw() {
+    for (const l of lines) l.style.strokeDashoffset = `${length * (1 - progress)}`;
+    const p = lines[0].getPointAtLength(length * progress);
+    nozzle.setAttribute('transform', `translate(${p.x} ${p.y})`);
+    nozzle.style.opacity = !reduceMotion && progress > 0.002 && progress < 0.998 ? '1' : '0';
+    wrap.classList.add('has-strand');
+  }
+
+  new ResizeObserver(layout).observe(wrap);
+  layout();
+  if (!reduceMotion) {
+    ScrollTrigger.create({
+      trigger: $('.jobs'),
+      start: 'top 78%',
+      end: 'bottom 62%',
+      scrub: true,
+      onUpdate: (self) => {
+        progress = self.progress;
+        draw();
+      },
+    });
+  }
+</script>
+
+<style>
+  .exp {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    overflow: hidden;
+    scroll-margin-top: var(--nav-h);
+  }
+  .exp-wrap {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* ---------- Filament strand ---------- */
+  .strand {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    overflow: visible;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .has-strand .strand {
+    visibility: visible;
+  }
+  .strand path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .strand .strand-line {
+    stroke: var(--accent);
+    stroke-width: 12;
+  }
+  .strand .strand-shine {
+    stroke: color-mix(in srgb, var(--accent) 65%, white);
+    stroke-width: 2.5;
+    translate: -2px -2px;
+    opacity: 0.7;
+  }
+  .nozzle {
+    transition: opacity 0.25s var(--ease);
+  }
+  .nozzle rect {
+    fill: var(--text-muted);
+  }
+  .nozzle path {
+    fill: var(--text);
+  }
+
+  /* ---------- Heading ---------- */
+  .exp-head,
+  .job {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) minmax(0, 1.55fr);
+    column-gap: var(--space-3);
+  }
+  .exp-head {
+    align-items: end;
+    margin-bottom: calc(var(--space-5) + var(--space-2));
+  }
+  .exp-head h2 {
+    grid-column: 1 / 3;
+  }
+  .exp-head p {
+    color: var(--text-muted);
+    max-width: 34em;
+  }
+  .exp-head p,
+  .job-what {
+    margin-left: var(--space-5);
+  }
+
+  /* ---------- Jobs ---------- */
+  .jobs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .job {
+    padding-block: var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+  .job:last-child {
+    border-bottom: 1px solid var(--border);
+  }
+  .job-when {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+    justify-items: start;
+    padding-top: 0.3rem;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .tag {
+    padding: 0.2em 0.75em;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .job-who p {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+  }
+  .job-what ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+    padding-top: 0.2rem;
+  }
+  .job-what li {
+    position: relative;
+    padding-left: 1.4rem;
+    font-size: 1rem;
+    color: var(--text-muted);
+  }
+  .job-what li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.75em;
+    width: 0.7rem;
+    height: 1px;
+    background: var(--text-faint);
+  }
+  .job-what li :global(strong) {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .job-what a {
+    display: inline-block;
+    margin-top: var(--space-3);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .job-what a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* ---------- Skills ---------- */
+  .skills {
+    display: grid;
+    gap: var(--space-2);
+    margin: calc(var(--space-5) + var(--space-3)) 0 0;
+  }
+  .skills > div {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    column-gap: var(--space-3);
+    align-items: baseline;
+  }
+  .skills dt {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .skills dd {
+    margin: 0;
+  }
+  .skills ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .skills li {
+    padding: 0.35em 0.95em;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 860px) {
+    .exp-head,
+    .job,
+    .skills > div {
+      grid-template-columns: 1fr;
+      row-gap: var(--space-2);
+    }
+    .exp-head {
+      margin-bottom: var(--space-4);
+    }
+    .exp-head h2 {
+      grid-column: auto;
+    }
+    .exp-head p,
+    .job-what {
+      margin-left: 0;
+    }
+    /* Room for the strand */
+    .jobs {
+      padding-left: 2.25rem;
+    }
+    .job:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .job:last-child {
+      border-bottom: 0;
+      padding-bottom: var(--space-2);
+    }
+    .job-when {
+      display: flex;
+      align-items: center;
+    }
+    .skills {
+      margin-top: var(--space-5);
+      gap: var(--space-3);
+    }
+    .skills > div {
+      row-gap: var(--space-1);
+    }
+  }
+</style>

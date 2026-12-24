@@ -13,12 +13,13 @@ Portfolio site for a sophomore Mechanical Engineering student at Iowa State. Aud
 ## Folder map (planned; keep to it)
 - `src/layouts/Base.astro`: page shell, nav (Home, Projects, Experience, Resume button), footer (Email, LinkedIn, GitHub)
 - `src/styles/global.css`: design tokens. Use the tokens; don't hard-code colors or sizes in components.
-- `src/pages/index.astro`: home (printer intro, about, featured project, project cards, Deere preview)
+- `src/pages/index.astro`: home (printer intro, about, featured project, project cards, experience)
 - `src/components/PrinterIntro.astro` + `src/scripts/printerScene.ts`: the home page opening (see Printer intro)
 - `src/pages/projects/[slug].astro`: the one template every project page uses
 - `src/content/projects/<slug>.md`: one file per project (content collection)
 - `src/components/ScrollSequence.astro`: canvas image-sequence player tied to scroll
-- `src/pages/experience.astro`: John Deere internship
+- `src/components/Experience.astro`: home page experience section (jobs + skill tags). Content is `src/data/experience.ts`: add a job by copying a block, newest first. The filament strand and nozzle adapt to any number of jobs.
+- `src/pages/experience.astro`: John Deere internship detail, linked from that job's `link`. The nav's Experience link goes to the home section.
 - `public/resume.pdf`: resume (the nav button links here)
 - `public/media/<project-slug>/`: web-ready images, frame sequences, video
 
